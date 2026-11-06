@@ -36,6 +36,7 @@ export const ROUTES = {
   HOUSES_LEVELS: "/houses/niveis",
 
   // Super Jogo Da Velha (SPTTT)
+  SPTTT_TUTORIAL: "/super-jogo-da-velha/tutorial",
   SPTTT_RULES: "/super-jogo-da-velha/regras",
   SPTTT_GAME: "/super-jogo-da-velha",
   SPTTT_AI: "/super-jogo-da-velha/computador",

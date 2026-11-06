@@ -14,7 +14,7 @@ This file documents the current design direction. It should help future work sta
 
 ## Current Reality
 
-- Bomb Game Levels 1 (Numbers) and 3 (Navigation) have implemented role-specific frontends and authoritative backend flows. Level 2 remains reserved for the planned Language level.
+- Bomb Game Levels 1 (Numbers), 2 (Language), and 3 (Navigation) have implemented role-specific frontends and authoritative backend flows.
 - Bomb Game uses the shared online lobby conventions, cached player name, and temporary classroom browser used by the other online games.
 - The game should be designed as an online-only two-player cooperative game.
 - The project already has a separate multiplayer backend in `multiplayer-server/`.
@@ -410,7 +410,27 @@ Do not implement a large generic Bomb Game framework before at least one templat
 - When hints are enabled, the manual gives ordering guidance or highlights the relevant calculations after mistakes. Disabling hints also disables that highlighting.
 - Level 1 checks include 600 seeded puzzles, all six module completion orders, role-payload separation, numeric zero, solved controls, and stale ordering revisions. A real Socket.IO test covers full win/loss/replay, deadline expiry, malformed envelopes, duplicate delivery, and rapid repeated clicks. DOM unit tests cover input timing, hints, disconnected controls, and exit-dialog keyboard focus; these are not browser visual checks.
 
+## Implemented Level 2: Linguagem
+
+- Theme: Language; duration: 240 seconds; shared lives: 3. All four sections are available simultaneously.
+- Mensagem secreta: the bomb shows star, square, circle, triangle. The manual key (square, circle, triangle, star) decodes “Quantos lados tem um quadrado”; the answer is 4. Capitalization marks the sentence start.
+- Caça-palavras: a 7-column × 6-row uppercase grid contains SOMA, MENOS, VEZES, and LADO, exactly once each, forward horizontally or vertically. Only the manual asks for the operation using +. Endpoints work in either order. Distractors cost a heart; aligned non-word selections show a neutral notice and cost none. Invalid selections are rejected.
+- Ordem alfabética: heart, X, flag, music note map to Árvore, Escola, Janela, Pé. Bomb buttons and manual key are shuffled independently on the server. Wrong clicks preserve progress; revisions reject stale actions.
+- Por extenso: the manual gives 27 + 32 and 95 − 20. The bomb explicitly confirms each text answer. Validation ignores case, surrounding/repeated whitespace, and diacritics. Digits cost a heart on the server; the client blocks digit submissions with guidance. Empty or oversized values are rejected.
+- Designer content stays fixed; grid placements, filler letters, and independent icon orders change each round. Generation retries are bounded with a known-good fallback grid.
+- Landscape: the word search spans the left column across both rows; symbols and icons sit above two side-by-side spelled answers. Portrait: symbols and icons share the top row, the word search fills the middle, and answer fields sit at the bottom. Modules scroll internally and focused inputs scroll into view for the keyboard.
+- Solved modules lock with a green border, tinted background and lock marker. Mistakes show text and red feedback. Disconnected/non-playing controls are disabled, and icon buttons wait for the authoritative revision.
+- Manual-only hints highlight the mistaken section and guide sentence order, the + operation, initial letters, or tens-and-units spelling. Disabling hints removes both the highlight and hint text.
+- Role projections whitelist fields: the bomb receives no placements, target word, icon solution/key, symbol key, or calculations; the manual receives no grid, bomb icon order/progress, or answers. Only the bomb submits intents. Round identifiers are mandatory.
+- Tests cover 600 seeded grids, independent permutations, runtime validation, both endpoint orders, all 24 completion orders, normalization, payload privacy, DOM digit guards/confirmation/hints/disconnection, and Socket.IO win/loss/replay, duplicate actions, role restrictions, and round tokens.
+
 ## Implemented Online Screen Flow
+
+- Rules show the bomb preview and a saved level choice. The catalog-driven level menu opens an information dialog; Play opens the lobby with that level, while Choose saves it and returns to rules. No progression locks are shown.
+- Lobby home asks for a name and offers room creation, code entry, or classroom entry. Creation opens a dialog for level and Manual hints; classroom creation uses the same dialog. Navigation currently has no extra hint behavior, which the dialog explains.
+- The waiting room emphasizes the room code and repeats the hosted level and hints. Classroom room cards also show these settings.
+- Role cards explain the selected level's tasks, show both players' choices/readiness, and explain that both must be ready. Countdown repeats the assigned task; results show replay waiting status and a simple exit.
+- Menu dialogs support Escape, backdrop dismissal, keyboard focus trapping, and focus restoration.
 
 - `/bombgame/online` is the standard online lobby for private rooms, direct room-code joining, and temporary classroom rooms.
 - `/bombgame/online/partida` owns the in-room flow: role preference, ready state, role assignment, countdown, active round, result, and replay.
@@ -421,7 +441,7 @@ Do not implement a large generic Bomb Game framework before at least one templat
 - Replay votes are authoritative, visible to both players, and cancellable until both players agree.
 - After both replay votes, a three-second replay countdown returns the same room to role selection with a newly generated puzzle.
 - The result screen also allows a player to leave for the online lobby.
-- Hosts can select Numbers or Navigation in the level menu or lobby. Joining uses the hosted level; replay preserves it and regenerates both puzzles.
+- Hosts can select Numbers, Language, or Navigation in the level menu or lobby. Joining uses the hosted level; replay preserves it and regenerates the selected puzzle.
 - Socket envelopes are validated before handlers destructure them. Countdown displays use server clock synchronization with round-trip estimation and a monotonic local anchor, refreshed every 30 seconds; snapshots supply an initial fallback.
 - Local and partner disconnections show an in-match warning and a lobby exit. Local disconnection disables controls and cancels pending answers. Active sessions do not automatically reconnect: room rejoining remains unimplemented.
 

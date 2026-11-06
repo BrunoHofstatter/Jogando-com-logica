@@ -1,0 +1,124 @@
+.regrasPage, .page, .gamePageContainer, .modalOverlay { --ink: #090204; --yellow: #ffc83d; }
+.regrasPage, .page, .gamePageContainer { box-sizing: border-box; min-height: 100dvh; width: 100%; padding: 5dvh 5vw; background: #21070b; color: #fff0cf; font-family: "Cherry Bomb One", system-ui; font-weight: 200; font-style: normal; }
+.regrasPage, .page { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 4vw; }
+.boxRegras, .previewColumn { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1vw; min-width: 0; }
+.gameTitle, .title { margin: 0; color: #ffc83d; font-size: min(6vw, 11dvh); line-height: 1.1; -webkit-text-stroke: .15vw #090204; text-shadow: 0 .4vw 0 #090204; }
+.preview { width: 100%; max-height: 58dvh; object-fit: contain; }
+.botoes, .card { display: flex; flex-direction: column; gap: 1.5vw; padding: 2vw; text-align: center; background: #3a0d15; border: .4vw solid #090204; border-radius: 3vw; box-shadow: 0 1vw 0 #090204; }
+.botoes p, .card p { margin: 0; font-size: min(1.8vw, 3.5dvh); }
+.regrasPage button, .page button, .gamePageContainer button, .modalOverlay button { font-family: inherit; font-weight: 200; font-style: normal; font-size: min(2.1vw, 4dvh); line-height: 1.15; padding: .8vw 1.4vw 1.1vw; border: .3vw solid #090204; border-radius: 1.6vw; color: #fff0cf; background: #641523; box-shadow: 0 .5vw 0 #090204; cursor: pointer; transition: all .1s cubic-bezier(.175,.885,.32,1.275); }
+.regrasPage button:hover, .page button:hover, .gamePageContainer button:hover, .modalOverlay button:hover { transform: translateY(-.15vw); }
+.regrasPage button:active, .page button:active, .gamePageContainer button:active, .modalOverlay button:active { transform: translateY(.4vw); box-shadow: 0 .1vw 0 #090204; }
+.regrasPage button:focus-visible, .page button:focus-visible, .gamePageContainer button:focus-visible, .modalOverlay button:focus-visible, .page input:focus-visible { outline: .25vw solid #ffc83d; outline-offset: .3vw; }
+.page button:disabled, .modalOverlay button:disabled { opacity: .65; cursor: wait; }
+.regrasPage .playButton { background: #c3263a; color: #ffc83d; font-size: min(8vw, 17dvh); -webkit-text-stroke: .2vw #090204; text-shadow: 0 .3vw 0 #090204; }
+.page .primaryButton, .modalOverlay .primaryButton { background: #c3263a; color: #ffc83d; font-size: min(2.8vw, 5dvh); }
+.bottomAuxButtons, .bottomFooter { display: flex; justify-content: center; gap: 1vw; }
+.gamePageContainer { display: flex; flex-direction: column; align-items: center; gap: 3vw; }
+.levelsScrollWrapper { flex: 1; display: flex; align-items: center; width: 100%; justify-content: center; }
+.levelsGrid, .creationLevels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2vw; width: 100%; }
+.gamePageContainer .levelButton { display: flex; flex-direction: column; gap: 1vw; align-items: center; justify-content: center; min-height: 32dvh; }
+.levelNumber { font-size: min(6vw, 12dvh); }
+.gamePageContainer button[aria-pressed="true"], .modalOverlay button[aria-pressed="true"] { border-color: #ffc83d; background: #641523; }
+.modalOverlay { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: #090204dd; color: #fff0cf; font-family: "Cherry Bomb One", system-ui; font-weight: 200; }
+.levelInfoModal { position: relative; box-sizing: border-box; width: min(72vw, 140dvh); max-height: 86dvh; overflow-y: auto; padding: 2vw 3vw 2.5vw; display: flex; flex-direction: column; gap: 1.2vw; background: #3a0d15; border: .4vw solid #090204; border-radius: 2vw; box-shadow: 0 1vw 0 #090204; font-size: min(1.8vw, 3.6dvh); }
+.levelInfoModal h2 { margin: 0; padding-right: 4vw; font-size: min(3.5vw, 6dvh); color: #ffc83d; }
+.levelInfoModal h3, .levelInfoModal p { margin: 0; }
+.levelInfoModal h3, .classroomHeader h3, .subcard h3 { font-size: min(2.3vw, 4.5dvh); }
+.roomHero h2, .subcard h2 { margin: 0; font-size: min(3vw, 6dvh); }
+.levelButton small { font-size: min(1.5vw, 3dvh); }
+.levelInfoModal .closeButton { position: absolute; right: 1vw; top: 1vw; width: 3.5vw; height: 3.5vw; padding: 0; font-size: 2.5vw; }
+.infoRow { padding: 1vw; border: .2vw solid #090204; border-radius: 1vw; background: #641523; }
+.steps { margin: 0; padding-left: 2.5vw; }
+.steps li { padding: .4vw 0; }
+.panel { min-width: 0; }
+.nameRow, .subcard label { display: flex; flex-direction: column; gap: .5vw; text-align: left; font-size: min(2vw, 4dvh); }
+.page input { box-sizing: border-box; width: 100%; min-width: 0; padding: .6vw 1vw .8vw; border: .3vw solid #090204; border-radius: 1vw; font-family: inherit; font-size: min(2vw, 4dvh); color: #21070b; background: #fff0cf; }
+.actions, .subcard, .roomList { display: flex; flex-direction: column; gap: 1vw; }
+.subcard { padding: 1vw; background: #641523; border: .3vw solid #090204; border-radius: 1.5vw; }
+.classroomHeader, .openRoom { display: flex; align-items: center; justify-content: space-between; gap: 1vw; }
+.classroomHeader h3, .subcard h3 { margin: 0; }
+.openRoom { text-align: left; padding: .7vw; background: #3a0d15; border-radius: 1vw; font-size: min(1.7vw, 3.2dvh); }
+.openRoom span { display: block; }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .6vw; }
+.chip { display: inline-block; padding: .4vw .8vw .6vw; background: #641523; border: .2vw solid #090204; border-radius: 1vw; font-size: min(1.8vw, 3.5dvh); }
+.roomHero { display: flex; flex-direction: column; gap: 1.2vw; }
+.codeBox { font-size: min(7vw, 14dvh); color: #ffc83d; letter-spacing: .6vw; line-height: 1; }
+.toggleRow { display: grid; grid-template-columns: 1fr 1fr; gap: 1vw; }
+.creationLevels button { display: flex; flex-direction: column; gap: .5vw; }
+.feedback { color: #ffc83d; }
+.error { color: #ffc83d; }
+
+@media (orientation: portrait) and (max-width: 650px) {
+.regrasPage, .page, .gamePageContainer { min-height: 100dvh; width: 100%; padding: 5dvh min(11.5vw, 6.325dvh);}
+.regrasPage, .page { gap: min(9.2vw, 5.06dvh);}
+.boxRegras, .previewColumn { gap: min(2.3vw, 1.265dvh); min-width: 0;}
+.gameTitle, .title { font-size: min(13.8vw, 7.59dvh); line-height: 1.1; -webkit-text-stroke: min(0.345vw, 0.19dvh) var(--ink); text-shadow: 0 min(0.92vw, 0.506dvh) 0 var(--ink);}
+.preview { width: 100%; max-height: 58dvh;}
+.botoes, .card { gap: min(3.45vw, 1.898dvh); padding: min(4.6vw, 2.53dvh); border-width: min(0.92vw, 0.506dvh); border-radius: min(6.9vw, 3.795dvh); box-shadow: 0 min(2.3vw, 1.265dvh) 0 var(--ink);}
+.botoes p, .card p { font-size: min(4.14vw, 2.277dvh);}
+.regrasPage button, .page button, .gamePageContainer button, .modalOverlay button { font-size: min(4.83vw, 2.657dvh); line-height: 1.15; padding: min(1.84vw, 1.012dvh) min(3.22vw, 1.771dvh) min(2.53vw, 1.392dvh); border-width: min(0.69vw, 0.379dvh); border-radius: min(3.68vw, 2.024dvh); box-shadow: 0 min(1.15vw, 0.633dvh) 0 var(--ink);}
+.regrasPage button:hover, .page button:hover, .gamePageContainer button:hover, .modalOverlay button:hover { transform: translateY(min(-0.345vw, -0.19dvh));}
+.regrasPage button:active, .page button:active, .gamePageContainer button:active, .modalOverlay button:active { transform: translateY(min(0.92vw, 0.506dvh)); box-shadow: 0 min(0.23vw, 0.127dvh) 0 var(--ink);}
+.regrasPage button:focus-visible, .page button:focus-visible, .gamePageContainer button:focus-visible, .modalOverlay button:focus-visible, .page input:focus-visible { outline-width: min(0.575vw, 0.316dvh); outline-offset: min(0.69vw, 0.379dvh);}
+
+.regrasPage .playButton { font-size: min(18.4vw, 10.12dvh); -webkit-text-stroke: min(0.46vw, 0.253dvh) var(--ink); text-shadow: 0 min(0.69vw, 0.379dvh) 0 var(--ink);}
+.page .primaryButton, .modalOverlay .primaryButton { font-size: min(6.44vw, 3.542dvh);}
+.bottomAuxButtons, .bottomFooter { gap: min(2.3vw, 1.265dvh);}
+.gamePageContainer { gap: min(6.9vw, 3.795dvh);}
+.levelsScrollWrapper { width: 100%;}
+.levelsGrid, .creationLevels { gap: min(4.6vw, 2.53dvh); width: 100%;}
+.gamePageContainer .levelButton { gap: min(2.3vw, 1.265dvh); min-height: 32dvh;}
+.levelNumber { font-size: min(13.8vw, 7.59dvh);}
+
+
+.levelInfoModal { width: min(165.6vw, 91.08dvh); max-height: 86dvh; padding: min(4.6vw, 2.53dvh) min(6.9vw, 3.795dvh) min(5.75vw, 3.162dvh); gap: min(2.76vw, 1.518dvh); border-width: min(0.92vw, 0.506dvh); border-radius: min(4.6vw, 2.53dvh); box-shadow: 0 min(2.3vw, 1.265dvh) 0 var(--ink); font-size: min(4.14vw, 2.277dvh);}
+.levelInfoModal h2 { padding-right: min(9.2vw, 5.06dvh); font-size: min(8.05vw, 4.427dvh);}
+
+.levelInfoModal .closeButton { right: min(2.3vw, 1.265dvh); top: min(2.3vw, 1.265dvh); width: min(8.05vw, 4.427dvh); height: min(8.05vw, 4.427dvh); font-size: min(5.75vw, 3.162dvh);}
+.infoRow { padding: min(2.3vw, 1.265dvh); border-width: min(0.46vw, 0.253dvh); border-radius: min(2.3vw, 1.265dvh);}
+.steps { padding-left: min(5.75vw, 3.162dvh);}
+.steps li { padding: min(0.92vw, 0.506dvh) 0;}
+.panel { min-width: 0;}
+.nameRow, .subcard label { gap: min(1.15vw, 0.633dvh); font-size: min(4.6vw, 2.53dvh);}
+.page input { width: 100%; min-width: 0; padding: min(1.38vw, 0.759dvh) min(2.3vw, 1.265dvh) min(1.84vw, 1.012dvh); border-width: min(0.69vw, 0.379dvh); border-radius: min(2.3vw, 1.265dvh); font-size: min(4.6vw, 2.53dvh);}
+.actions, .subcard, .roomList { gap: min(2.3vw, 1.265dvh);}
+.subcard { padding: min(2.3vw, 1.265dvh); border-width: min(0.69vw, 0.379dvh); border-radius: min(3.45vw, 1.898dvh);}
+.classroomHeader, .openRoom { gap: min(2.3vw, 1.265dvh);}
+
+.openRoom { padding: min(1.61vw, 0.885dvh); border-radius: min(2.3vw, 1.265dvh); font-size: min(3.91vw, 2.15dvh);}
+
+.chips { gap: min(1.38vw, 0.759dvh);}
+.chip { padding: min(0.92vw, 0.506dvh) min(1.84vw, 1.012dvh) min(1.38vw, 0.759dvh); border-width: min(0.46vw, 0.253dvh); border-radius: min(2.3vw, 1.265dvh); font-size: min(4.14vw, 2.277dvh);}
+.roomHero { gap: min(2.76vw, 1.518dvh);}
+.codeBox { font-size: min(16.1vw, 8.855dvh); letter-spacing: min(1.38vw, 0.759dvh); line-height: 1;}
+.toggleRow { gap: min(2.3vw, 1.265dvh);}
+.creationLevels button { gap: min(1.15vw, 0.633dvh);}
+
+
+
+.regrasPage, .page { grid-template-columns: 1fr; grid-template-rows: 40dvh auto; gap: min(3vw, 1.65dvh); padding: min(3vw, 1.65dvh) min(4vw, 2.2dvh) min(6vw, 3.3dvh); align-content: start; }
+.gameTitle, .title { font-size: min(11vw, 6dvh); }
+.preview { width: min(66vw, 36dvh); max-height: 22dvh; }
+.boxRegras, .previewColumn { gap: min(2vw, 1.1dvh); }
+.botoes, .card { padding: min(4vw, 2.2dvh); gap: min(3vw, 1.65dvh); }
+.regrasPage .playButton { font-size: min(17vw, 9.35dvh); }
+.regrasPage button, .page button, .gamePageContainer button, .modalOverlay button { font-size: min(5vw, 2.75dvh); min-height: min(12vw, 6.6dvh); }
+.botoes p, .card p, .chip, .openRoom { font-size: min(4.3vw, 2.36dvh); }
+.page input, .nameRow, .subcard label { font-size: min(5vw, 2.75dvh); }
+.page .primaryButton, .modalOverlay .primaryButton { font-size: min(6vw, 3.3dvh); }
+.gamePageContainer { gap: min(6vw, 3.3dvh); }
+.levelsGrid { grid-template-columns: 1fr; gap: min(4vw, 2.2dvh); }
+.gamePageContainer .levelButton { min-height: min(23vw, 12.65dvh); flex-direction: row; gap: min(4vw, 2.2dvh); }
+.levelsScrollWrapper { align-items: end; }
+.levelInfoModal { width: 92%; max-height: 85dvh; padding: min(5vw, 2.75dvh); gap: min(3vw, 1.65dvh); font-size: min(4.5vw, 2.475dvh); }
+.levelInfoModal h2 { font-size: min(7vw, 3.85dvh); padding-right: min(11vw, 6dvh); }
+.levelInfoModal .closeButton { width: min(10vw, 5.5dvh); height: min(10vw, 5.5dvh); min-height: 0; font-size: min(7vw, 3.85dvh); }
+.creationLevels { gap: min(2vw, 1.1dvh); }
+.creationLevels button { font-size: min(4vw, 2.2dvh); padding: min(2vw, 1.1dvh); }
+.codeBox { font-size: min(17vw, 9.35dvh); }
+.levelInfoModal h3, .classroomHeader h3, .subcard h3 { font-size: min(5vw, 2.75dvh); }
+.roomHero h2, .subcard h2 { font-size: min(7vw, 3.85dvh); }
+.levelButton small { font-size: min(3.8vw, 2.09dvh); }
+
+}

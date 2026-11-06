@@ -200,8 +200,8 @@ export function registerBombGameRoomHandlers(
         endRound(io, found.room, "lost", "time");
         return;
       }
-      // Old Level 1 clients can still play; navigation always carries a round token.
-      if ((roundId !== undefined || found.room.level.id === 3) && roundId !== found.room.roundId) return;
+      // Old Level 1 clients can still play; all other levels require a round token.
+      if ((roundId !== undefined || found.room.level.id !== 1) && roundId !== found.room.roundId) return;
       if (typeof actionId !== "string" || !actionId || actionId.length > 100) return;
       const actionKey = `${found.player.seat}:${actionId}`;
       if (found.room.processedActionIds.has(actionKey)) return;
@@ -339,7 +339,7 @@ function viewFor(room: Room, seat: PlayerSeat): BombGameViewState | null {
 function getOpenClassroomRooms(classroomCode: ClassroomCode): OpenRoomSummary[] {
   return [...rooms.values()]
     .filter((room) => room.visibility === "classroom" && room.classroomCode === classroomCode && room.phase === "role_selection" && room.players[0]?.connected && !room.players[1])
-    .map((room) => ({ code: room.code, hostName: room.players[0]?.name ?? "" }))
+    .map((room) => ({ code: room.code, hostName: room.players[0]?.name ?? "", levelId: room.level.id, hintsEnabled: room.hintsEnabled }))
     .sort((left, right) => left.hostName.localeCompare(right.hostName));
 }
 
@@ -349,8 +349,8 @@ function broadcastClassroomRooms(io: BombNamespace, classroomCode: ClassroomCode
   activeClassroomMonitor.notifyClassroomChanged(classroomCode);
 }
 
-function roomPayload(room: Room, seat: PlayerSeat) { return { code: room.code, levelId: room.level.id, seat, players: playersFor(room), state: viewFor(room, seat) }; }
-function statePayload(room: Room, seat: PlayerSeat) { return { code: room.code, levelId: room.level.id, players: playersFor(room), state: viewFor(room, seat) }; }
+function roomPayload(room: Room, seat: PlayerSeat) { return { code: room.code, hintsEnabled: room.hintsEnabled, levelId: room.level.id, seat, players: playersFor(room), state: viewFor(room, seat) }; }
+function statePayload(room: Room, seat: PlayerSeat) { return { code: room.code, hintsEnabled: room.hintsEnabled, levelId: room.level.id, players: playersFor(room), state: viewFor(room, seat) }; }
 function playersFor(room: Room): RoomPlayerInfo[] { return room.players.filter((player): player is Player => Boolean(player)).map(({ seat, name, connected, preference, role, ready }) => ({ seat, name, connected, preference, role, ready })); }
 function createPlayer(socketId: string, seat: PlayerSeat, name: string): Player { return { socketId, seat, name, connected: true, preference: "either", role: null, ready: false }; }
 function normalizeName(value: string): string | null { const name = value.trim().slice(0, 20); return name.length >= 2 ? name : null; }

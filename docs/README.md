@@ -47,6 +47,7 @@ Check each document's status and section labels. Game and project references can
 - [Implemented technical contract](tutorials/technical-contract.md)
 - [Implemented Crown Chase lesson](tutorials/crown-chase.md)
 - [Implemented Math War lesson](tutorials/math-war.md)
+- [Implemented SPTTT lesson](tutorials/spttt.md)
 
 ## Plans and retained design context
 

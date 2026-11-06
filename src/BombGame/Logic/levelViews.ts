@@ -4,6 +4,22 @@ import type { BombGameViewState, BombViewState, SharedViewState } from "./multip
 
 // Whitelist role-visible fields. Never spread authoritative puzzle state into a payload.
 export function projectBombLevel(level: BombLevelState, role: BombRole, shared: SharedViewState): BombGameViewState {
+  if (level.id === 2) {
+    const state = level.state;
+    if (role === "manual") return {
+      ...shared, levelId: 2, role,
+      symbolKey: state.symbolKey, iconKey: state.iconKeyManual,
+      spelledCalculations: state.spelledCalculations.map(calculation => calculation.expression),
+    };
+    return {
+      ...shared, levelId: 2, role,
+      symbolSentence: state.symbolSentence, symbolAnswer: state.symbolAnswer,
+      gridRows: state.gridRows, gridCols: state.gridCols, grid: state.grid,
+      foundWord: state.foundWord, wrongWordCells: state.wrongWordCells, notice: state.lastNotice,
+      iconOrder: state.iconOrderBomb, iconProgress: state.iconProgress, iconRevision: state.iconRevision,
+      spelledAnswers: state.spelledAnswers,
+    };
+  }
   if (level.id === 3) {
     const state = level.state;
     if (role === "manual") return {

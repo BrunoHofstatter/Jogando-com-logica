@@ -3,6 +3,7 @@
 ## Current Reality
 
 - The game is implemented and playable.
+- A [playable introduction](../tutorials/spttt.md) teaches small-board wins, the sending rule, free choice, and large-board victory. It replaces the legacy explanation overlays.
 - Online multiplayer is implemented with server-authoritative private rooms.
 - Temporary classroom room browsing is implemented.
 - Classroom-visible rooms use the same simple two-seat waiting-room model as Caça Coroa.

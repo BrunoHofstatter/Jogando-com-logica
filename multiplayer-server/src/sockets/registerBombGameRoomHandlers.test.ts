@@ -29,7 +29,7 @@ it("enforces navigation roles, deadlines, lives, duplicate protection and fresh 
   try {
     await Promise.all([next(bomb, "connect"), next(manual, "connect")]);
     const invalid = next<{ code: string }>(bomb, "multiplayer_error");
-    bomb.emit("create_room", { playerName: "Bomba", hintsEnabled: false, levelId: 2 });
+    bomb.emit("create_room", { playerName: "Bomba", hintsEnabled: false, levelId: 99 });
     expect((await invalid).code).toBe("invalid_level");
     // Existing clients can omit the level and still create Numbers.
     let created = next<RoomPayload>(bomb, "room_created");
@@ -136,3 +136,36 @@ it("enforces navigation roles, deadlines, lives, duplicate protection and fresh 
     server.httpServer.close();
   }
 }, 25_000);
+
+it("lists classroom rooms with their level and Manual hint setting", async () => {
+  const server = createMultiplayerServer();
+  await new Promise<void>((resolve) => server.httpServer.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${(server.httpServer.address() as AddressInfo).port}`;
+  const teacher = io(base, { forceNew: true, transports: ["websocket"] });
+  const host = io(base + "/bomb-game", { forceNew: true, transports: ["websocket"] });
+  let roomCode: string | null = null;
+  try {
+    await Promise.all([next(teacher, "connect"), next(host, "connect")]);
+    const classroomCreated = next<{ classroom: { code: string; managementToken: string } }>(teacher, "classroom_created");
+    teacher.emit("create_classroom", {});
+    const { classroom } = await classroomCreated;
+    const created = next<RoomPayload>(host, "room_created");
+    host.emit("create_room", { playerName: "Ana", levelId: 2, hintsEnabled: false, classroomCode: classroom.code });
+    const room = await created; roomCode = room.code;
+    expect(room.hintsEnabled).toBe(false);
+    expect(room.state).toBeNull();
+    const listed = next<{ openRooms: { code: string; hostName: string; levelId: number; hintsEnabled: boolean }[] }>(host, "classroom_rooms_updated");
+    host.emit("list_open_rooms", { classroomCode: classroom.code });
+    expect((await listed).openRooms).toContainEqual({ code: room.code, hostName: "Ana", levelId: 2, hintsEnabled: false });
+    const closed = next(host, "room_closed");
+    host.emit("leave_room", { code: roomCode }); await closed; roomCode = null;
+    const deleted = next(teacher, "classroom_deleted");
+    teacher.emit("delete_classroom", { code: classroom.code, managementToken: classroom.managementToken });
+    await deleted;
+  } finally {
+    if (roomCode) { const closed = next(host, "room_closed"); host.emit("leave_room", { code: roomCode }); await closed; }
+    teacher.disconnect(); host.disconnect();
+    await new Promise<void>((resolve) => server.io.close(() => resolve()));
+    server.httpServer.close();
+  }
+}, 15000);

@@ -822,6 +822,35 @@
   width: min(60vw, 90dvh);
   height: min(60vw, 90dvh);
 }
+
+/* Practice preserves the renderer's cells, gaps and symbols within its own layout. */
+.jogo-SPTTT.practice {
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+}
+.practice .statWrap { display: none; }
+.practice .board-wrap { padding: 0; flex-grow: 0; }
+.practice .big-board { width: min(55vw, 73dvh); height: min(55vw, 73dvh); }
+.practice .small-board { transition: none; animation: none; }
+.practice .small-board:hover { transform: none; }
+.practice .casa[aria-disabled="true"] { background-color: #e0f2fe; }
+.practice .won .casa[aria-disabled="true"] { background-color: #1e293b; }
+.practice .tied .casa[aria-disabled="true"] { background-color: #475569; }
+/* Keep the original SVG strokes while fitting symbols to the practice board. */
+.practice .symbol { width: 80%; height: 80%; }
+.practice .symbol .Xstack, .practice .symbol .Ostack { width: 100%; height: 100%; transform: none; }
+.practice .board-winner .symbol { width: 75%; height: 75%; transform: none; }
+.practice [data-tutorial-destination] { outline: .5vw solid #f59e0b; outline-offset: .2vw; }
+.practice .casa[data-tutorial-target] { background: #fde68a; outline: .3vw solid #b45309; outline-offset: -.3vw; }
+.practice .casa:focus-visible { outline: .4vw solid #b45309; outline-offset: -.4vw; }
+@media (orientation: portrait) {
+  .practice .big-board { width: min(92vw, 49dvh); height: min(92vw, 49dvh); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .practice *, .practice *::before, .practice *::after { animation: none !important; transition: none !important; }
+}
 @media (orientation: portrait) {
   .onlineGame {
     flex-direction: column;

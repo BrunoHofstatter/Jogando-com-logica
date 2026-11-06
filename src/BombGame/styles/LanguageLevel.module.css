@@ -1,0 +1,86 @@
+.modules.modules { display: grid; grid-template-columns: 1.15fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 2%; }
+.module { --hardware-shadow: #090b10; min-width: 0; min-height: 0; box-sizing: border-box; overflow: auto; padding: .55vw; background: #25262c; color: #fff4d1; border: .22vw solid #090b10; border-radius: .6vw; box-shadow: 0 .25vw 0 #090b10; font-family: "Cherry Bomb One", system-ui; font-weight: 200; }
+.section1 { grid-column: 2; grid-row: 1; }
+.section2 { grid-column: 1; grid-row: 1 / 3; }
+.section3 { grid-column: 3; grid-row: 1; }
+.section4 { grid-column: 2 / 4; grid-row: 2; }
+.module h2 { display: flex; align-items: center; justify-content: space-between; gap: .3vw; margin: 0 0 .4vw; font-size: .95vw; font-weight: 200; }
+.module p { margin: .3vw 0; font-size: .78vw; line-height: 1.15; }
+.light svg { width: .85vw; height: .85vw; }
+.light { border: .12vw solid currentColor; border-radius: 50%; padding: .15vw; }
+.symbols { display: flex; justify-content: space-around; margin: .5vw 0; }
+.symbols svg { width: 2.1vw; height: 2.1vw; }
+.module button, .module input { font: inherit; font-size: .85vw; min-width: 0; border: .16vw solid #080a0e; border-radius: .35vw; padding: .25vw .35vw .4vw; box-sizing: border-box; }
+.module button { --hardware-shadow: #080a0e; background: #eac450; color: #181b24; box-shadow: 0 .2vw 0 #080a0e; cursor: pointer; }
+.module button:hover:enabled { transform: translateY(-.1vw); }
+.module button:active:enabled { transform: translateY(.2vw); box-shadow: none; }
+.module input { background: #f5f2da; color: #15181d; width: 100%; }
+.module button:disabled { cursor: default; }
+.module :focus-visible { outline: .2vw solid #fff; outline-offset: .12vw; }
+.grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: .22vw; margin: .6vw 0; }
+.grid button { aspect-ratio: 1; padding: 0; font-size: 1.25vw; }
+.grid .selected { background: #9de3a5; outline: .15vw solid #75ec98; }
+.icons { display: grid; grid-template-columns: 1fr 1fr; gap: .45vw; }
+.icons button { position: relative; display: grid; place-items: center; }
+.icons svg { width: 2.2vw; height: 2.2vw; }
+.badge { font-size: .8vw; }
+.answers { display: grid; grid-template-columns: 1fr 1fr; gap: .7vw; }
+.answer label { display: block; font-size: .8vw; margin: .35vw 0; }
+.inputRow { display: flex; gap: .3vw; }
+.inputRow input { flex: 1; }
+.done { border-color: #75ec98; background: #203c2b; }
+.done input { color: #164e26; background: #b4e6bc; }
+.mistakeFlash { animation: mistake .35s ease-in-out; }
+.wrong { border-color: #ff5364; animation: mistake .35s ease-in-out; }
+@keyframes mistake { 25% { transform: translateX(-1%); background: #7b2536; } 75% { transform: translateX(1%); } }
+.manual { width: 94%; margin: 1vw auto; color: #fff4d1; font-family: "Cherry Bomb One", system-ui; font-weight: 200; }
+.manual h1 { font-size: 2.4vw; margin: 1vw 0; }
+.manualCards { display: grid; grid-template-columns: 1fr 1fr; gap: 1vw; }
+.manualCard { --hardware-shadow: #090b10; padding: 1vw; border: .3vw solid #090b10; border-radius: 1vw; background: #25262c; box-shadow: 0 .4vw 0 #090b10; }
+.manualCard h2 { font-size: 1.5vw; margin: 0 0 .7vw; font-weight: 200; }
+.manualCard p, .manualCard li { font-size: 1.3vw; line-height: 1.3; }
+.manualCard ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .5vw; }
+.manualCard li { display: flex; align-items: center; gap: 1vw; }
+.manualCard svg { width: 2vw; height: 2vw; flex-shrink: 0; }
+.plus { display: block; text-align: center; font-size: 4vw; }
+.highlight { border-color: #ffc83d; }
+@media (orientation: portrait) and (max-width: 650px) {
+ .modules.modules { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: .9fr 1.6fr 1fr; gap: 1.5%; }
+ .module { padding: min(1.2vw, .66dvh); border-width: min(.5vw, .275dvh); border-radius: min(1.2vw, .66dvh); box-shadow: 0 min(.6vw, .33dvh) 0 var(--hardware-shadow); }
+ .section1 { grid-column: 1; grid-row: 1; }
+ .section3 { grid-column: 2; grid-row: 1; }
+ .section2 { grid-column: 1 / 3; grid-row: 2; }
+ .section4 { grid-column: 1 / 3; grid-row: 3; }
+ .module h2 { gap: min(.7vw, .385dvh); margin: 0 0 min(.8vw, .44dvh); font-size: min(2.5vw, 1.375dvh); }
+ .module p { margin: min(.6vw, .33dvh) 0; font-size: min(2.3vw, 1.265dvh); }
+ .light svg { width: min(2.4vw, 1.32dvh); height: min(2.4vw, 1.32dvh); }
+ .light { padding: min(.3vw, .165dvh); border-width: min(.3vw, .165dvh); border-radius: 50%; }
+ .symbols { margin: min(1vw, .55dvh) 0; }
+ .symbols svg { width: min(5vw, 2.75dvh); height: min(5vw, 2.75dvh); }
+ .module button, .module input { font-size: min(2.5vw, 1.375dvh); border-width: min(.4vw, .22dvh); border-radius: min(.8vw, .44dvh); padding: min(.7vw, .385dvh) min(.7vw, .385dvh) min(1vw, .55dvh); }
+ .module button { box-shadow: 0 min(.5vw, .275dvh) 0 var(--hardware-shadow); }
+ .module button:hover:enabled { transform: translateY(min(-.2vw, -.11dvh)); }
+ .module button:active:enabled { transform: translateY(min(.5vw, .275dvh)); }
+ .module :focus-visible { outline-width: min(.5vw, .275dvh); outline-offset: min(.3vw, .165dvh); }
+ .grid { gap: min(.5vw, .275dvh); margin: min(1vw, .55dvh) auto; width: min(59vw, 32.45dvh); }
+ .grid button { padding: 0; font-size: min(3.8vw, 2.09dvh); }
+ .grid .selected { outline-width: min(.4vw, .22dvh); }
+ .icons { gap: min(1vw, .55dvh); }
+ .icons svg { width: min(5vw, 2.75dvh); height: min(5vw, 2.75dvh); }
+ .badge { font-size: min(2.2vw, 1.21dvh); }
+ .answers { gap: min(1.5vw, .825dvh); }
+ .answer label { font-size: min(2.5vw, 1.375dvh); margin: min(.8vw, .44dvh) 0; }
+ .inputRow { gap: min(.6vw, .33dvh); flex-wrap: wrap; }
+ .inputRow input { flex-basis: 100%; }
+ .manual { width: 94%; margin: min(2vw, 1.1dvh) auto; }
+ .manual h1 { font-size: min(6vw, 3.3dvh); margin: min(2vw, 1.1dvh) 0; }
+ .manualCards { grid-template-columns: 1fr; gap: min(3vw, 1.65dvh); }
+ .manualCard { padding: min(3vw, 1.65dvh); border-width: min(.7vw, .385dvh); border-radius: min(2vw, 1.1dvh); box-shadow: 0 min(1vw, .55dvh) 0 var(--hardware-shadow); }
+ .manualCard h2 { font-size: min(4.5vw, 2.475dvh); margin: 0 0 min(2vw, 1.1dvh); }
+ .manualCard p, .manualCard li { font-size: min(4vw, 2.2dvh); }
+ .manualCard ul { margin: 0; padding: 0; gap: min(2vw, 1.1dvh); }
+ .manualCard li { gap: min(3vw, 1.65dvh); }
+ .manualCard svg { width: min(6vw, 3.3dvh); height: min(6vw, 3.3dvh); }
+ .plus { font-size: min(12vw, 6.6dvh); }
+}
+@media (prefers-reduced-motion: reduce) { .wrong, .mistakeFlash { animation: none; } }

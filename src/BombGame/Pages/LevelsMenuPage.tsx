@@ -1,19 +1,24 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { LockKeyhole } from "lucide-react";
-import styles from "../styles/levelsMenu.module.css";
 import { ROUTES } from "../../routes";
+import MenuDialog from "../Components/MenuDialog";
+import { BOMB_LEVELS, formatBombDuration, getBombLevel, type BombLevelId } from "../Logic/levelCatalog";
+import { getSelectedBombLevel, setSelectedBombLevel } from "../Logic/selectedLevel";
+import styles from "../styles/Menu.module.css";
 
-function LevelsMenuPage() {
+export default function LevelsMenuPage() {
   const navigate = useNavigate();
-  return <div className={styles.gamePageContainer}>
-    <div className={styles.gameTitle}>Níveis</div>
-    <div className={styles.levelsScrollWrapper}><div className={styles.levelsGrid}>
-      <button className={`${styles.levelButton} ${styles.unlocked}`} onClick={() => navigate(`${ROUTES.BOMB_GAME_MP_LOBBY}?level=1`)}><span className={styles.levelNumber}>1</span><span className={styles.bombgameDescription}>Números</span></button>
-      <button disabled className={`${styles.levelButton} ${styles.locked}`}><span className={styles.levelNumber}>2</span><LockKeyhole className={styles.lockIcon} /></button>
-      <button className={`${styles.levelButton} ${styles.unlocked}`} onClick={() => navigate(`${ROUTES.BOMB_GAME_MP_LOBBY}?level=3`)}><span className={styles.levelNumber}>3</span><span className={styles.bombgameDescription}>Navegação</span></button>
-      {[4, 5].map((level) => <button key={level} disabled className={`${styles.levelButton} ${styles.locked}`}><span className={styles.levelNumber}>{level}</span><LockKeyhole className={styles.lockIcon} /></button>)}
-    </div></div>
-    <div className={styles.bottomFooter}><button className={styles.voltarBtn} onClick={() => navigate(ROUTES.BOMB_GAME_RULES)}>Voltar</button></div>
-  </div>;
+  const [previewId, setPreviewId] = useState<BombLevelId | null>(null);
+  const selected = getSelectedBombLevel();
+  const level = previewId ? getBombLevel(previewId) : null;
+  const choose = (play: boolean) => {
+    if (!level) return;
+    setSelectedBombLevel(level.id);
+    navigate(play ? `${ROUTES.BOMB_GAME_MP_LOBBY}?level=${level.id}` : ROUTES.BOMB_GAME_RULES);
+  };
+  return <main className={styles.gamePageContainer}><h1 className={styles.gameTitle}>Níveis</h1>
+    <div className={styles.levelsScrollWrapper}><div className={styles.levelsGrid}>{BOMB_LEVELS.map((item) => <button key={item.id} aria-pressed={selected === item.id} className={styles.levelButton} onClick={() => setPreviewId(item.id)}><span className={styles.levelNumber}>{item.id}</span><span aria-hidden="true">{item.id === 1 ? "🔢" : item.id === 2 ? "🔤" : "🧭"}</span><span>{item.title}</span>{selected === item.id && <small>✓ Escolhido</small>}</button>)}</div></div>
+    <footer className={styles.bottomFooter}><button onClick={() => navigate(ROUTES.BOMB_GAME_RULES)}>Voltar</button></footer>
+    {level && <MenuDialog title={`Nível ${level.id} – ${level.title}`} onClose={() => setPreviewId(null)}><div className={styles.infoRow}><p>⏱ {formatBombDuration(level.durationSeconds)}</p><p>❤️ {level.lives} corações</p><p>💣 {level.sections} módulos</p></div><p><strong>Bomba:</strong> {level.bomb}</p><p><strong>Manual:</strong> {level.manual}</p><button className={styles.primaryButton} onClick={() => choose(true)}>JOGAR</button><button onClick={() => choose(false)}>Escolher</button></MenuDialog>}
+  </main>;
 }
-export default LevelsMenuPage;

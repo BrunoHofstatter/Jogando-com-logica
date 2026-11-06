@@ -29,6 +29,7 @@ import type {
 export type BombConnectionStatus = "idle" | "connecting" | "waiting" | "room" | "playing" | "ended" | "disconnected";
 
 interface Snapshot {
+  hintsEnabled: boolean;
   levelId: BombLevelId;
   connectionStatus: BombConnectionStatus;
   roomCode: string | null;
@@ -44,6 +45,7 @@ interface Snapshot {
 }
 
 const DEFAULT_SNAPSHOT: Snapshot = {
+  hintsEnabled: true,
   levelId: 1,
   connectionStatus: "idle",
   roomCode: null,
@@ -116,6 +118,7 @@ function ensureSocket(): typeof socket {
   socket.on("room_created", (payload) => {
     reliabilityTracker.roomCreated();
     updateSnapshot({
+      hintsEnabled: payload.hintsEnabled,
       levelId: payload.levelId ?? 1,
       roomCode: payload.code,
       playerSeat: payload.seat,
@@ -129,6 +132,7 @@ function ensureSocket(): typeof socket {
   socket.on("room_joined", (payload) => {
     reliabilityTracker.joinSucceeded();
     updateSnapshot({
+      hintsEnabled: payload.hintsEnabled,
       levelId: payload.levelId ?? 1,
       roomCode: payload.code,
       playerSeat: payload.seat,
@@ -139,8 +143,9 @@ function ensureSocket(): typeof socket {
       opponentDisconnected: false,
     });
   });
-  socket.on("state_updated", ({ players, state, levelId }) => updateSnapshot({
+  socket.on("state_updated", ({ players, state, levelId, hintsEnabled }) => updateSnapshot({
     orderingPending: false,
+    hintsEnabled,
     levelId: levelId ?? 1,
     players,
     gameState: state,

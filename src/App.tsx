@@ -9,6 +9,8 @@ import Contato from "./Main/Pages/Contato";
 import JogoStop from "./Stop/Pages/RegrasPage";
 import Teste from "./Main/Pages/Teste";
 import SPTTT from "./SPTTT/Pages/RegrasSPTTT";
+import SPTTTTutorialPage from "./SPTTT/Pages/tutorialPage";
+import SPTTTTutorialGate from "./SPTTT/Tutorial/TutorialGate";
 import JogoSPTTT from "./SPTTT/Pages/SPTTTpage";
 import SPTTTAIPage from "./SPTTT/Pages/aiGamePage";
 import SPTTTMultiplayerGamePage from "./SPTTT/Pages/multiplayerGamePage";
@@ -142,6 +144,7 @@ const RETURN_ROUTE_MAP: Record<string, string> = {
   [ROUTES.HOUSES_RULES]: ROUTES.GAMES,
   [ROUTES.HOUSES_GAME]: ROUTES.HOUSES_RULES,
   [ROUTES.HOUSES_LEVELS]: ROUTES.HOUSES_RULES,
+  [ROUTES.SPTTT_TUTORIAL]: ROUTES.SPTTT_RULES,
   [ROUTES.SPTTT_RULES]: ROUTES.GAMES,
   [ROUTES.SPTTT_GAME]: ROUTES.SPTTT_RULES,
   [ROUTES.SPTTT_AI]: ROUTES.SPTTT_RULES,
@@ -263,7 +266,7 @@ function App() {
     const isCrownChaseOnlineRoute = location.pathname.startsWith(ROUTES.CROWN_CHASE_MP_LOBBY) || location.pathname === ROUTES.CROWN_CHASE_TUTORIAL;
     const isMathWarOnlineRoute = location.pathname.startsWith(ROUTES.MATH_WAR_MP_LOBBY) || location.pathname === ROUTES.MATH_WAR_TUTORIAL;
     const isStopOnlineRoute = location.pathname.startsWith(ROUTES.STOP_MP_LOBBY);
-    const isSPTTTOnlineRoute = location.pathname.startsWith(ROUTES.SPTTT_MP_LOBBY);
+    const isSPTTTOnlineRoute = location.pathname.startsWith(ROUTES.SPTTT_MP_LOBBY) || location.pathname === ROUTES.SPTTT_TUTORIAL;
     const isCacaSomaOnlineRoute = location.pathname.startsWith(ROUTES.CACA_SOMA_MP_LOBBY);
     const isBombGameRoute = location.pathname.startsWith(ROUTES.BOMB_GAME_MP_LOBBY);
 
@@ -295,7 +298,7 @@ function App() {
   return (
     <main>
       <PageViewTracker />
-      {location.pathname !== ROUTES.CROWN_CHASE_TUTORIAL && location.pathname !== ROUTES.MATH_WAR_TUTORIAL && <RotateDeviceOverlay />}
+      {location.pathname !== ROUTES.SPTTT_TUTORIAL && location.pathname !== ROUTES.CROWN_CHASE_TUTORIAL && location.pathname !== ROUTES.MATH_WAR_TUTORIAL && <RotateDeviceOverlay />}
       <ReturnButton />
       <HomeButton />
       <Routes>
@@ -319,10 +322,11 @@ function App() {
         <Route path={ROUTES.HOUSES_GAME} element={<HousesPage />} />
         <Route path={ROUTES.HOUSES_LEVELS} element={<HousesLevelsMenuPage />} />
         <Route path={ROUTES.TEST} element={<Teste />} />
+        <Route path={ROUTES.SPTTT_TUTORIAL} element={<SPTTTTutorialPage />} />
         <Route path={ROUTES.SPTTT_RULES} element={<SPTTT />} />
-        <Route path={ROUTES.SPTTT_GAME} element={<JogoSPTTT />} />
-        <Route path={ROUTES.SPTTT_AI} element={<SPTTTAIPage />} />
-        <Route path={ROUTES.SPTTT_MP_LOBBY} element={<SPTTTMultiplayerLobbyPage />} />
+        <Route path={ROUTES.SPTTT_GAME} element={<SPTTTTutorialGate><JogoSPTTT /></SPTTTTutorialGate>} />
+        <Route path={ROUTES.SPTTT_AI} element={<SPTTTTutorialGate><SPTTTAIPage /></SPTTTTutorialGate>} />
+        <Route path={ROUTES.SPTTT_MP_LOBBY} element={<SPTTTTutorialGate><SPTTTMultiplayerLobbyPage /></SPTTTTutorialGate>} />
         <Route path={ROUTES.SPTTT_MP_GAME} element={<SPTTTMultiplayerGamePage />} />
         <Route path={ROUTES.CACA_SOMA_GAME} element={<VersusModePage />} />
         <Route path={ROUTES.CACA_SOMA_MP_LOBBY} element={<CacaSomaMultiplayerLobbyPage />} />

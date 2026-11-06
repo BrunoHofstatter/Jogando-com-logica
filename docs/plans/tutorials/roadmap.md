@@ -4,7 +4,7 @@ Planning context only. For implemented behavior, read [overview.md](../../tutori
 
 ## Current starting point
 
-Crown Chase is the first complete playable tutorial; Math War is the second integration, added October 14, 2026. Both use the shared lifecycle/history with game-owned lessons. There is no classroom validation. The shared contract remains provisional.
+Crown Chase is the first complete playable tutorial; Math War is the second integration, added October 14, 2026. SPTTT is the third integration, added November 5, 2026. All three use the shared lifecycle/history with game-owned lessons. There is no classroom validation. The shared contract remains provisional.
 
 ## Possible next integration
 

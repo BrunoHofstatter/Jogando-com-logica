@@ -3,17 +3,21 @@ import type {
   ClassroomJoinedPayload,
   ClassroomRoomsUpdatedPayload,
   ClassroomUnavailablePayload,
-  OpenRoomSummary,
+  OpenRoomSummary as BaseOpenRoomSummary,
 } from "../../../CrownChase/Logic/multiplayer/protocol";
 import type { BombRole, ManualCalculation, MistakeTarget, Operator, SectionId } from "../level1";
 import type { BombLevelId } from "../levelCatalog";
 import type { BombGameIntent } from "../levels";
 import type { ComponentEquation, ComponentId, MarkerPositions, NavigationMap } from "../navigation";
+import type { LanguageState, LanguageMistake } from "../language";
+
+export type BombSectionId = SectionId | 4;
 
 export type PlayerSeat = 0 | 1;
 export type RoomPhase = "role_selection" | "countdown" | "playing" | "won" | "lost" | "replay_countdown";
 export type RolePreference = BombRole | "either";
-export type { ClassroomCode, OpenRoomSummary };
+export type { ClassroomCode };
+export interface OpenRoomSummary extends BaseOpenRoomSummary { levelId: BombLevelId; hintsEnabled: boolean; }
 
 export interface RoomPlayerInfo {
   seat: PlayerSeat;
@@ -34,9 +38,9 @@ export interface SharedViewState {
   timerEndsAt: number | null;
   replayCountdownEndsAt: number | null;
   replayVotes: PlayerSeat[];
-  completedSections: SectionId[];
+  completedSections: BombSectionId[];
   eventId: number;
-  mistake: MistakeTarget | null;
+  mistake: MistakeTarget | LanguageMistake | null;
   resultReason: "completed" | "lives" | "time" | null;
 }
 
@@ -91,9 +95,16 @@ export interface NavigationManualViewState extends SharedViewState {
   wrongEquation: ComponentId | null;
 }
 
-export type BombGameViewState = BombViewState | ManualViewState | NavigationBombViewState | NavigationManualViewState;
+export interface LanguageBombViewState extends SharedViewState, Pick<LanguageState, "symbolSentence" | "symbolAnswer" | "gridRows" | "gridCols" | "grid" | "foundWord" | "wrongWordCells" | "iconProgress" | "iconRevision" | "spelledAnswers"> {
+  levelId: 2; role: "bomb"; iconOrder: LanguageState["iconOrderBomb"]; notice: LanguageState["lastNotice"];
+}
+export interface LanguageManualViewState extends SharedViewState {
+  levelId: 2; role: "manual"; symbolKey: LanguageState["symbolKey"]; iconKey: LanguageState["iconKeyManual"]; spelledCalculations: string[];
+}
+export type BombGameViewState = LanguageBombViewState | LanguageManualViewState | BombViewState | ManualViewState | NavigationBombViewState | NavigationManualViewState;
 
 export interface RoomPayload {
+  hintsEnabled: boolean;
   levelId: BombLevelId;
   code: string;
   seat: PlayerSeat;
@@ -102,6 +113,7 @@ export interface RoomPayload {
 }
 
 export interface StatePayload {
+  hintsEnabled: boolean;
   levelId: BombLevelId;
   code: string;
   players: RoomPlayerInfo[];
@@ -129,7 +141,7 @@ export interface BombGameServerToClientEvents {
   opponent_left: (payload: { code: string; message: string }) => void;
   room_closed: (payload: { code: string; message: string }) => void;
   multiplayer_error: (payload: { code: string; message: string }) => void;
-  classroom_joined: (payload: ClassroomJoinedPayload) => void;
-  classroom_rooms_updated: (payload: ClassroomRoomsUpdatedPayload) => void;
+  classroom_joined: (payload: Omit<ClassroomJoinedPayload, "openRooms"> & { openRooms: OpenRoomSummary[] }) => void;
+  classroom_rooms_updated: (payload: Omit<ClassroomRoomsUpdatedPayload, "openRooms"> & { openRooms: OpenRoomSummary[] }) => void;
   classroom_unavailable: (payload: ClassroomUnavailablePayload) => void;
 }

@@ -21,6 +21,12 @@ npm run deploy     # Build and deploy to GitHub Pages
 npm run preview    # Preview production build
 ```
 
+## Git workflow
+
+- Work in the existing project directory.
+- Do not create or use additional Git worktrees unless I explicitly request them.
+- Do not create separate repository clones as a workaround.
+
 ## Verification
 
 - Browser-based visual verification, screenshots, Playwright checks, and local website preview checks are prohibited by default. Only use them when the user explicitly gives permission for that task.

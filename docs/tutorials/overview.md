@@ -1,6 +1,6 @@
 # Playable tutorials: overview and philosophy
 
-Current reference for the playable tutorial system. Consolidated October 6, 2026; Math War integration added October 14.
+Current reference for the playable tutorial system. Consolidated October 6, 2026; Math War integration added October 14; SPTTT added November 5.
 
 ## Reading this folder
 
@@ -9,6 +9,7 @@ Current reference for the playable tutorial system. Consolidated October 6, 2026
 | [technical-contract.md](technical-contract.md) | Implemented shared APIs, ownership, lifecycle, history, and technical limits. |
 | [crown-chase.md](crown-chase.md) | Crown Chase's implemented lesson, its decisions, and the relevant source files. |
 | [math-war.md](math-war.md) | Math War's implemented energy, capture, dice, and Captain lesson. |
+| [spttt.md](spttt.md) | SPTTT's implemented small/large wins, sending rule, and free-choice lesson. |
 | [next-tutorials.md](../plans/tutorials/next-tutorials.md) | Flexible considerations and lessons useful when designing other games' tutorials. |
 | [roadmap.md](../plans/tutorials/roadmap.md) | Future possibilities, explicitly separated from current capabilities. |
 | [caca-soma-outline.md](../plans/tutorials/caca-soma-outline.md) | A tentative non-board compatibility example, not an implemented or approved lesson. |
@@ -19,9 +20,9 @@ This overview, the technical contract, implemented game lessons, and future-tuto
 
 The shared foundation in `src/Shared/Tutorial/` provides a small session lifecycle and local completion/dismissal history. Crown Chase is the first complete playable integration, with an isolated tutorial route, automatic first-entry launch, explicit replay, real gameplay actions, guidance, and safe return to play.
 
-Math War now provides a second integration using the same session/history and its own arithmetic exercises. Both integrations are board games; applicability to other interaction structures remains untested. The foundation has no universal stage schema, automatic lesson queue, or shared visual theme. Its provisional contract is documented separately.
+Math War now provides a second integration using the same session/history and its own arithmetic exercises. SPTTT adds a third integration focused on spatial correspondence and board selection. All three integrations are board games; applicability to other interaction structures remains untested. The foundation has no universal stage schema, automatic lesson queue, or shared visual theme. Its provisional contract is documented separately.
 
-Session execution and history stay local and require no tutorial service or login. Keeping the shared layer small and the scenarios lightweight helps the existing offline platform remain usable on school computers.
+Session execution and history stay local and require no tutorial service or login. Keeping the shared layer small and the scenarios lightweight supports slower school computers; this does not guarantee offline caching after first load.
 
 Other games' existing explanation overlays are not automatically converted by this system. Caça Soma's outline is future design material, not a shipped integration.
 

@@ -1,6 +1,6 @@
 # Playable tutorial system: implemented contract
 
-Current implementation reference, consolidated October 6, 2026; Math War integration added October 14. The contract remains provisional and is now used by two board-game integrations. See [overview.md](overview.md) for teaching philosophy and [crown-chase.md](crown-chase.md) and [math-war.md](math-war.md) for implemented lessons.
+Current implementation reference, consolidated October 6, 2026; Math War integration added October 14; SPTTT added November 5. The contract remains provisional and is now used by three board-game integrations. See [overview.md](overview.md) for teaching philosophy and [crown-chase.md](crown-chase.md), [math-war.md](math-war.md), and [spttt.md](spttt.md) for implemented lessons.
 
 ## Responsibility boundary
 
@@ -78,6 +78,8 @@ The shared core contains none of these route names or difficulty rules. Another 
 Math War now implements the same game-owned gate, validated return, visibility, and isolation pattern with its own route and history identity. Its Board adapter also supports piece-value/Captain concealment, cost labels, and controlled selection. These remain game-owned capabilities; the shared API has not changed.
 
 Practice should not trigger normal AI, room actions, rewards/unlocks, or normal-match victory analytics. Crown Chase isolates these by not mounting those gameplay components. The global page-view tracker still runs; isolation does not mean the whole page emits no analytics.
+
+SPTTT uses the same session/history and entry/return pattern with its own prepared exercises, spatial guidance, and optional board adapter. Its active-room guard also preserves existing room participation during direct tutorial redirects. See [the implemented lesson](spttt.md).
 
 ## Source map and verification evidence
 
