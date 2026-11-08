@@ -1,6 +1,6 @@
 import { TutorialSession } from "../../Shared/Tutorial/TutorialSession";
 import { applyMove, createInitialState, getAvailableMoves, type MoveIntent, type SptttState } from "../Logic/v2";
-import { boardNames, fixture, objective, SPTTT_TUTORIAL } from "./lesson";
+import { fixture, objective, SPTTT_TUTORIAL } from "./lesson";
 
 type Phase = "active" | "observation" | "feedback" | "demonstration" | "completed" | "cancelled";
 export interface Snapshot {
@@ -49,18 +49,18 @@ export class SPTTTTutorialController {
       const intent = { boardIndex: 6, cellIndex: 0 };
       const result = applyMove(this.snapshot.board, intent);
       if (result.ok) this.enter({ board: result.state, phase: "observation", connection: intent,
-        message: "O mandou você para um tabuleiro que já terminou. Agora você pode escolher qualquer tabuleiro aberto! Os empatados também ficam fechados." });
+        message: "Este tabuleiro já terminou. Você escolhe onde jogar." });
     });
   }
   continue = () => {
     const { stage, phase } = this.snapshot;
     if (phase !== "observation") return;
     if (stage === 2) {
-      this.enter({ stage: 3, phase: "demonstration", message: "Agora é a vez de O. Observe a jogada.", connection: null, hint: false, attempts: 0 });
+      this.enter({ stage: 3, phase: "demonstration", message: "Vez de O.", connection: null, hint: false, attempts: 0 });
       this.session.wait(this.token, 1800, () => {
         const intent = { boardIndex: 2, cellIndex: 6 };
         const result = applyMove(this.snapshot.board, intent);
-        if (result.ok) this.enter({ board: result.state, phase: "observation", connection: intent, message: "O jogou na casa de baixo, à esquerda, e mandou você para o tabuleiro de baixo, à esquerda." });
+        if (result.ok) this.enter({ board: result.state, phase: "observation", connection: intent, message: "O mandou você para cá." });
       });
     } else if ((stage === 3 || stage === 5) && this.snapshot.board.currentPlayer === "X") {
       this.enter({ phase: "active", message: "", connection: null });
@@ -77,20 +77,20 @@ export class SPTTTTutorialController {
     const accepted = result.ok && (!goal || goal.boardIndex === intent.boardIndex && goal.cellIndex === intent.cellIndex);
     if (!accepted) {
       const message = result.ok
-        ? s.stage === 2 || s.stage === 4 ? "Essa jogada manda O para outro tabuleiro. Tente de novo." : "Essa jogada é permitida. Tente completar a linha com três X."
+        ? s.stage === 2 || s.stage === 4 ? "O iria para outro tabuleiro." : "Tente completar a linha de X."
         : result.reason === "out_of_bounds" ? "Escolha uma casa do tabuleiro."
-        : s.board.boardWinners[intent.boardIndex] ? "Este tabuleiro já terminou. Escolha um tabuleiro aberto."
-        : s.board.activeBoard !== null && intent.boardIndex !== s.board.activeBoard ? "Nesta vez, jogue no tabuleiro destacado."
-        : "Esta casa já está ocupada. Escolha uma casa vazia.";
+        : s.board.boardWinners[intent.boardIndex] ? "Este tabuleiro já terminou."
+        : s.board.activeBoard !== null && intent.boardIndex !== s.board.activeBoard ? "Jogue no tabuleiro destacado."
+        : "Casa ocupada.";
       const attempts = s.attempts + 1;
       this.enter({ phase: "feedback", board: result.ok ? result.state : s.board, message, attempts, hint: s.hint || attempts >= 2, connection: null });
       this.session.wait(this.token, 2600, () => this.enter({ phase: "active", board: s.board, message: "" }));
       return;
     }
-    const message = s.stage === 1 ? "Você conquistou este tabuleiro! Três símbolos iguais em linha, coluna ou diagonal conquistam um tabuleiro."
-      : s.stage === 6 ? "Você venceu! Três tabuleiros conquistados em linha, coluna ou diagonal vencem a partida."
-      : result.state.activeBoard === null ? "O pode escolher qualquer tabuleiro aberto."
-      : `Sua jogada mandou O para o tabuleiro ${boardNames[result.state.activeBoard]}.`;
+    const message = s.stage === 1 ? "Tabuleiro conquistado!"
+      : s.stage === 6 ? "Você venceu!"
+      : result.state.activeBoard === null ? "O escolhe onde jogar."
+      : "O joga aqui.";
     this.enter({ board: result.state, phase: "observation", message, hint: false, connection: s.stage === 1 || s.stage === 6 ? null : intent });
     if (s.stage === 1) this.session.wait(this.token, 4000, () => this.newExercise(2));
     if (s.stage === 6) this.session.wait(this.token, 4000, () => {

@@ -18,7 +18,7 @@
   align-items: center;
 }
 
-h2 {
+:where(.contato) h2 {
   color: #ffcf40;
   font-size: min(15vw, 12dvh);
   text-align: center;
@@ -44,7 +44,7 @@ h2 {
   line-height: 1.2;
 }
 
-p {
+:where(.contato) p {
   font-size: min(4vw, 4dvh);
   /* Increased font size */
   -webkit-text-stroke: 0.2vw #060e13;
@@ -58,17 +58,17 @@ p {
   /* Increased max width */
 }
 
-p a {
+:where(.contato) p a {
   color: #ffcf40;
   text-decoration: none;
   transition: color 0.2s;
 }
 
-p a:hover {
+:where(.contato) p a:hover {
   color: #ffea99;
 }
 
-strong {
+:where(.contato) strong {
   font-weight: normal;
   color: #e31f2f;
   /* Red highlights for labels */
@@ -131,7 +131,7 @@ strong {
 }
 
 @media (orientation: portrait) and (max-width: 650px) {
-  h2 {
+  :where(.contato) h2 {
     font-size: min(18vw, 15dvh);
     -webkit-text-stroke: min(0.8vw, 0.6dvh) #060e13;
     text-shadow: 0 min(0.6vw, 0.6dvh) 0 #000000;
@@ -143,12 +143,12 @@ strong {
     text-shadow: 0 min(0.3vw, 0.3dvh) 0 #000000;
   }
 
-  p {
+  :where(.contato) p {
     font-size: min(5vw, 5dvh);
     -webkit-text-stroke: min(0.2vw, 0.2dvh) #060e13;
   }
 
-  strong {
+  :where(.contato) strong {
     -webkit-text-stroke: min(0.25vw, 0.25dvh) #630000;
   }
 

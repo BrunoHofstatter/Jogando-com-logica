@@ -18,6 +18,7 @@ interface PracticeAdapter {
   target: MoveIntent | null;
   destination: number | null;
   revision: number;
+  overlay?: ReactNode;
 }
 
 interface SPTTTProps {
@@ -349,6 +350,8 @@ export default function SPTTT({
                       className={`${styles.casa} ${
                         isValid ? styles.playableCell : ""
                       } ${
+                        !isValid ? styles.unavailable : ""
+                      } ${
                         tapCell?.boardIndex === boardIndex &&
                         tapCell.cellIndex === cellIndex
                           ? styles.tappedCell
@@ -358,6 +361,7 @@ export default function SPTTT({
                       data-tutorial-target={practice?.target?.boardIndex === boardIndex && practice.target.cellIndex === cellIndex || undefined}
                       aria-label={`Tabuleiro ${boardNames[boardIndex]}, casa ${cellNames[cellIndex]}: ${cell ?? "vazia"}`}
                       aria-disabled={isDisabled}
+                      tabIndex={practice && (interactionBlocked || !isValid) ? -1 : undefined}
                       onClick={(event) => {
                         if ((!isTouchDevice || event.detail === 0) && (practice ? !interactionBlocked : !isDisabled)) {
                           handleCellClick(boardIndex, cellIndex);
@@ -368,7 +372,7 @@ export default function SPTTT({
                           handleTouchStart(boardIndex, cellIndex);
                         }
                       }}
-                      disabled={practice ? interactionBlocked : isDisabled}
+                      disabled={practice ? false : isDisabled}
                       onMouseEnter={() => {
                         if (isDisabled) {
                           return;
@@ -401,6 +405,7 @@ export default function SPTTT({
               </div>
             );
           })}
+          {practice?.overlay}
         </div>
       </div>
 

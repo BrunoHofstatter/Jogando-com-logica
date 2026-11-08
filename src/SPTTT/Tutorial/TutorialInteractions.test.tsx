@@ -82,12 +82,12 @@ it("touch requires preview then confirmation, and an incorrect legal move restor
   act(() => cell(4, 5).dispatchEvent(new Event("touchstart", { bubbles: true })));
   expect(container.querySelector('[data-phase="active"]')).not.toBeNull();
   act(() => cell(4, 5).dispatchEvent(new Event("touchstart", { bubbles: true })));
-  expect(container.textContent).toContain("Essa jogada é permitida");
+  expect(container.querySelector('[data-tutorial-popup="feedback"]')?.textContent).toBe("Tente completar a linha de X.");
   expect(cell(4, 5).getAttribute("aria-label")).toContain(": X");
   tick(2600); expect(cell(4, 5).getAttribute("aria-label")).toContain(": vazia");
   act(() => cell(4, 2).dispatchEvent(new Event("touchstart", { bubbles: true })));
   act(() => cell(4, 2).dispatchEvent(new Event("touchstart", { bubbles: true })));
-  expect(container.textContent).toContain("Você conquistou");
+  expect(container.textContent).toContain("Tabuleiro conquistado!");
 });
 it("normal local input respects interaction locking and keeps keyboard click support", () => {
   const changed = vi.fn();
@@ -95,6 +95,54 @@ it("normal local input respects interaction locking and keeps keyboard click sup
   click(cell(4, 0)); expect(changed).not.toHaveBeenCalled();
   act(() => root.render(<SPTTT gameState={fixture(2)} onGameStateChange={changed} />));
   click(cell(4, 0)); expect(changed).toHaveBeenCalledOnce();
+});
+it("reuses normal board, cell and SVG classes and preserves them while practice input is locked", () => {
+  const board = fixture(1), onAttempt = vi.fn();
+  const appearance = () => ({
+    board: container.querySelector('[data-target="bigboard"]')?.className,
+    smallBoards: [...container.querySelectorAll('[data-target^="smallboard-"]')].map(node => node.className),
+    cells: [...container.querySelectorAll('[data-cell]')].map(node => node.className),
+    symbols: [...container.querySelectorAll('[data-cell] svg')].map(node => node.outerHTML),
+  });
+  act(() => root.render(<SPTTT gameState={board} />));
+  const normal = appearance();
+  act(() => root.render(<SPTTT gameState={board} practice={{ onAttempt, target: null, destination: null, revision: 1 }} />));
+  expect(appearance()).toEqual(normal);
+  act(() => root.render(<SPTTT gameState={board} interactionLocked practice={{ onAttempt, target: null, destination: null, revision: 2 }} />));
+  expect(appearance()).toEqual(normal);
+  click(cell(4, 2)); expect(onAttempt).not.toHaveBeenCalled();
+});
+it("hints add a visual target without adding instruction text, and focus that target", () => {
+  render();
+  expect(container.textContent).not.toContain("Exercício de prática");
+  expect(container.querySelector('[data-tutorial-popup="instruction"]')?.className).toContain("left");
+  click(cell(4, 2)); tick();
+  expect(container.querySelector('[data-tutorial-popup="instruction"]')?.className).toContain("right");
+  click(cell(4, 2)); click(button("Continuar")); tick(1800); click(button("Minha vez"));
+  click(cell(6, 4)); click(button("Continuar"));
+  const instruction = container.querySelector('[data-tutorial-popup="instruction"]')!.textContent;
+  expect(container.querySelectorAll('[data-tutorial-target]')).toHaveLength(0);
+  expect(document.activeElement).not.toBe(cell(7, 1));
+  click(button("Dica"));
+  expect(container.querySelector('[data-tutorial-popup="instruction"]')!.textContent).toBe(instruction);
+  expect(cell(7, 1).dataset.tutorialTarget).toBe("true");
+  expect(document.activeElement).toBe(cell(7, 1));
+});
+it("fits the pointer viewBox to measured scene dimensions on resize", () => {
+  let portrait = false;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    if (this.hasAttribute("data-stage")) return new DOMRect(0, 0, portrait ? 600 : 1000, portrait ? 1000 : 600);
+    if (this.hasAttribute("data-tutorial-popup")) return new DOMRect(10, 100, 120, 80);
+    return new DOMRect(200, 100, 300, 300);
+  });
+  render();
+  const svg = () => container.querySelector("[data-tutorial-pointers]")!;
+  expect(svg().getAttribute("viewBox")).toBe("0 0 1000 600");
+  expect(svg().hasAttribute("preserveAspectRatio")).toBe(false);
+  expect(svg().querySelectorAll("g path")).toHaveLength(2);
+  portrait = true;
+  act(() => window.dispatchEvent(new Event("resize")));
+  expect(svg().getAttribute("viewBox")).toBe("0 0 600 1000");
 });
 it("works with blocked storage and validates return context and unlocked difficulty", () => {
   for (const method of ["getItem", "setItem", "removeItem"] as const) vi.spyOn(Storage.prototype, method).mockImplementation(() => { throw new Error("Blocked"); });
