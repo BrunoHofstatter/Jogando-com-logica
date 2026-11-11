@@ -1,3 +1,4 @@
+import type { ReliableServerEvents } from "../../../Shared/Multiplayer/protocol";
 import type {
   CrownChaseEvent,
   CrownChaseState,
@@ -34,11 +35,13 @@ export interface RoomPlayerInfo {
 }
 
 export interface CreateRoomPayload {
+  requestId?: string;
   playerName: string;
   classroomCode?: ClassroomCode;
 }
 
 export interface JoinRoomPayload {
+  requestId?: string;
   code: CrownChaseRoomCode;
   playerName: string;
 }
@@ -234,7 +237,7 @@ export interface CrownChaseClientToServerEvents {
   list_open_rooms: (payload: ListOpenRoomsPayload) => void;
 }
 
-export interface CrownChaseServerToClientEvents {
+export interface CrownChaseServerToClientEvents extends ReliableServerEvents {
   room_created: (payload: RoomCreatedPayload) => void;
   room_joined: (payload: RoomJoinedPayload) => void;
   room_ready: (payload: RoomReadyPayload) => void;

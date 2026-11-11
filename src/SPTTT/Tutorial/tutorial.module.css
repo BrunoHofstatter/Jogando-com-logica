@@ -19,20 +19,22 @@
   align-items: center;
   gap: 2vw;
   font-size: min(4.5vw, 3dvh);
-  -webkit-text-stroke: min(.18vw, .1dvh) #0c4a6e;
+  -webkit-text-stroke: min(.22vw, .14dvh) #0c4a6e;
   text-shadow: 0 .2vw 0 #075985;
 }
 .toolbar button, .popup button, .hintButton {
   font: inherit;
+  font-weight: 200;
   color: #fff;
   background: #0ea5e9;
   border: .4vw solid #0c4a6e;
   border-radius: 2vw;
-  padding: 1.2vw 2.5vw;
-  -webkit-text-stroke: min(.18vw, .1dvh) #0c4a6e;
+  padding: 1.2vw 2.5vw 1.5vw;
+  -webkit-text-stroke: min(.22vw, .14dvh) #0c4a6e;
   text-shadow: 0 .2vw 0 #075985;
   box-shadow: 0 .5vw 0 #075985;
   cursor: pointer;
+  transition: transform 100ms ease-out, box-shadow 100ms ease-out, background 100ms ease-out;
 }
 .hintButton {
   position: absolute;
@@ -59,6 +61,7 @@
   justify-items: center;
 }
 .popup {
+  animation: appear 200ms ease-out;
   position: relative;
   z-index: 15;
   box-sizing: border-box;
@@ -66,12 +69,13 @@
   padding: 2.5vw 3vw;
   border: .5vw solid #0c4a6e;
   border-radius: 3vw;
-  background: #0ea5e9;
+  background: #0369a1;
   box-shadow: 0 .7vw 0 #075985;
   color: #fff;
   font-size: min(4.6vw, 3.2dvh);
   line-height: 1.25;
-  -webkit-text-stroke: min(.14vw, .1dvh) #0c4a6e;
+  font-weight: 200;
+  -webkit-text-stroke: min(.18vw, .12dvh) #0c4a6e;
   text-shadow: 0 .2vw 0 #075985;
 }
 .popup h1 {
@@ -85,20 +89,17 @@
 /* Explicit local typography prevents imported global paragraph styles leaking in. */
 .popup p { margin: 0; padding: 0; max-width: none; width: auto; font-size: inherit; line-height: inherit; color: inherit; text-align: inherit; -webkit-text-stroke: inherit; text-shadow: inherit; }
 .popup button { margin-top: 2vw; }
-.left { grid-column: 1; grid-row: 1; }
-.right { grid-column: 1; grid-row: 3; }
+.above { grid-column: 1; grid-row: 1; }
+.below { grid-column: 1; grid-row: 3; }
 .secondary { font-size: min(4.2vw, 2.8dvh); }
 .actions { display: flex; flex-wrap: wrap; gap: 2vw; }
 .practiceBoard { grid-column: 1; grid-row: 2; width: max-content; }
 .connection { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 12; }
 .feedbackPhase .popup, .feedbackPhase .connection { opacity: .45; }
 .boardFeedback {
-  position: absolute;
+  position: relative;
   z-index: 25;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 86%;
+  width: min(82vw, 100%);
   box-sizing: border-box;
   padding: 4vw 3vw;
   border: .6vw solid #92400e;
@@ -117,8 +118,7 @@
   .toolbar button:hover, .popup button:hover { background: #38bdf8; }
   .hintButton:hover { background: #f0c16d; }
 }
-.toolbar button:active, .popup button:active, .hintButton:active { transform: translateY(.2vw); box-shadow: none; }
-@media (orientation: landscape) and (min-aspect-ratio: 4/3) {
+@media (orientation: landscape) {
   .page { padding: 0 2vw; }
   .scene { min-height: 100dvh; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: auto; gap: 1.5vw; }
   .practiceBoard { grid-column: 2; grid-row: 1; }
@@ -128,7 +128,7 @@
   .popup h1 { font-size: min(2.5vw, 4.3dvh); margin-bottom: 1dvh; }
   .secondary { font-size: min(1.8vw, 3dvh); }
   .toolbar { left: 8vw; font-size: min(1.9vw, 3.2dvh); }
-  .toolbar button, .popup button, .hintButton { padding: .6vw 1vw; border-width: .25vw; border-radius: 1vw; }
+  .toolbar button, .popup button, .hintButton { padding: .6vw 1vw .8vw; border-width: .25vw; border-radius: 1vw; }
   .hintButton { top: calc(4dvh + 5vw); font-size: min(1.9vw, 3.2dvh); gap: .6vw; }
   .hintButton svg { width: min(2.4vw, 4dvh); height: min(2.4vw, 4dvh); }
   .popup button { margin-top: 1vw; }
@@ -136,5 +136,15 @@
   .boardFeedback { font-size: min(2.5vw, 4.4dvh); padding: 2vw; border-width: .3vw; border-radius: 1.5vw; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .popup, .hintButton, .toolbar button { animation: none; transition: none; }
+  .popup, .popup button, .hintButton, .toolbar button { animation: none; transition: none; }
 }
+
+.popup .emphasis { color: #fca5a5; -webkit-text-stroke: min(.12vw, .08dvh) #991b1b; text-shadow: none; font-weight: 200; }
+.popup .help { padding-top: min(2vw, 1dvh); }
+@keyframes appear { from { opacity: 0; scale: .95; } to { opacity: 1; scale: 1; } }
+@media (hover: hover) {
+  .toolbar button:hover, .popup button:hover, .hintButton:hover { transform: translateY(-.2vw); box-shadow: 0 .7vw 0 #075985; }
+  .hintButton:hover { box-shadow: 0 .7vw 0 #92400e; }
+}
+.toolbar button:active, .popup button:active, .hintButton:active { transform: translateY(.5vw); box-shadow: 0 .1vw 0 #075985; }
+.hintButton:active { box-shadow: 0 .1vw 0 #92400e; }

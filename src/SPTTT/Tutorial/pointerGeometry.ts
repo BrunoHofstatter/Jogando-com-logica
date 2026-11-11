@@ -20,3 +20,9 @@ export function arrowPath(from: Rect, to: Rect, gap: number): string | null {
   if (end <= start) return null;
   return `M ${point(sx + dx / length * start, sy + dy / length * start)} L ${point(sx + dx / length * end, sy + dy / length * end)}`;
 }
+/** Keep the primary popup near its subject on each layout axis. */
+export function popupSides(board: number, opposite = false): string[] {
+  const left = board % 3 !== 2;
+  const above = board < 6;
+  return [(opposite ? !left : left) ? "left" : "right", (opposite ? !above : above) ? "above" : "below"];
+}

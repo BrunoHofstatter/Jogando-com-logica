@@ -29,8 +29,7 @@ npm run preview    # Preview production build
 
 ## Verification
 
-- Browser-based visual verification, screenshots, Playwright checks, and local website preview checks are prohibited by default. Only use them when the user explicitly gives permission for that task.
-- Code-only checks such as `npm run build`, `npm run lint`, tests, or diffs are still allowed when relevant.
+Choose verification appropriate to the change. Browser checks are allowed without asking permission when they provide meaningful evidence about the affected layout, interaction, navigation, or runtime behavior.
 
 ## Tech Stack
 

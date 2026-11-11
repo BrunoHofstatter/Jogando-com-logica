@@ -56,18 +56,20 @@ it("seen history enters normal gameplay directly", () => {
   flags.unseen = false; render(ROUTES.SPTTT_GAME);
   expect(flags.mounted).toHaveBeenCalled();
 });
-it("completes all six exercises through the real board in StrictMode without mounting normal match effects", () => {
+it("completes all five exercises with exactly one Continue through the real board in StrictMode without mounting normal match effects", () => {
   render(ROUTES.SPTTT_AI, { difficulty: 1 });
   click(cell(4, 2)); tick();
   click(cell(4, 2));
   expect(container.querySelector('[data-tutorial-destination="true"]')?.getAttribute("data-target")).toBe("smallboard-2");
-  click(button("Continuar")); tick(1800); click(button("Minha vez"));
+  expect(button("Continuar")).toBeUndefined(); expect(button("Dica")).toBeUndefined();
+  tick(4300);
   expect(cell(2, 6).getAttribute("aria-label")).toContain(": O");
-  click(cell(6, 4)); click(button("Continuar"));
+  click(cell(6, 4)); tick(1000);
   expect(container.querySelectorAll('[data-tutorial-target="true"]')).toHaveLength(0);
+  click(button("Dica")); expect(cell(7, 1).hasAttribute("data-tutorial-target")).toBe(false);
   click(button("Dica")); expect(cell(7, 1).getAttribute("data-tutorial-target")).toBe("true");
-  click(cell(7, 1)); click(button("Continuar")); tick(1800); click(button("Minha vez"));
-  click(cell(8, 8)); click(button("Continuar"));
+  click(cell(7, 1)); tick(3800); expect(button("Dica")).toBeUndefined(); click(button("Continuar"));
+  click(cell(8, 8)); tick(1500);
   click(cell(2, 2)); expect(container.textContent).toContain("Você venceu!");
   expect(recordTutorialHistory).not.toHaveBeenCalled();
   tick(); expect(recordTutorialHistory).toHaveBeenCalledExactlyOnceWith(SPTTT_TUTORIAL, "completed");
@@ -112,21 +114,35 @@ it("reuses normal board, cell and SVG classes and preserves them while practice 
   expect(appearance()).toEqual(normal);
   click(cell(4, 2)); expect(onAttempt).not.toHaveBeenCalled();
 });
-it("hints add a visual target without adding instruction text, and focus that target", () => {
-  render();
-  expect(container.textContent).not.toContain("Exercício de prática");
-  expect(container.querySelector('[data-tutorial-popup="instruction"]')?.className).toContain("left");
-  click(cell(4, 2)); tick();
-  expect(container.querySelector('[data-tutorial-popup="instruction"]')?.className).toContain("right");
-  click(cell(4, 2)); click(button("Continuar")); tick(1800); click(button("Minha vez"));
-  click(cell(6, 4)); click(button("Continuar"));
-  const instruction = container.querySelector('[data-tutorial-popup="instruction"]')!.textContent;
-  expect(container.querySelectorAll('[data-tutorial-target]')).toHaveLength(0);
+it("stage 3 hints give a clue before exposing and focusing the target", () => {
+  render(); click(cell(4, 2)); tick();
+  expect(button("Dica")).toBeUndefined();
+  click(cell(4, 2)); tick(4300); click(cell(6, 4)); tick(1000);
   expect(document.activeElement).not.toBe(cell(7, 1));
   click(button("Dica"));
-  expect(container.querySelector('[data-tutorial-popup="instruction"]')!.textContent).toBe(instruction);
+  expect(container.querySelector('[data-tutorial-popup="instruction"]')!.textContent).toContain("mesmo lugar");
+  expect(cell(7, 1).hasAttribute("data-tutorial-target")).toBe(false);
+  expect(document.activeElement).not.toBe(cell(7, 1));
+  click(button("Dica"));
   expect(cell(7, 1).dataset.tutorialTarget).toBe("true");
   expect(document.activeElement).toBe(cell(7, 1));
+});
+it("keeps legal-miss routing and docks corrections outside the playable board", () => {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    if (this.hasAttribute("data-stage")) return new DOMRect(0, 0, 1000, 600);
+    if (this.hasAttribute("data-cell")) return new DOMRect(300, 400, 30, 30);
+    return new DOMRect(100, 100, 120, 120);
+  });
+  render(); click(cell(4, 2)); tick(); click(cell(4, 2)); tick(4300); click(cell(6, 4)); tick(1000);
+  click(cell(7, 0));
+  const feedback = container.querySelector('[data-tutorial-popup="feedback"]')!;
+  expect(feedback.getAttribute("data-feedback-placement")).toBe("popup-area");
+  expect(feedback.closest('[data-target="bigboard"]')).toBeNull();
+  expect(feedback.textContent).toContain("outro tabuleiro");
+  expect(container.querySelector('[data-pointer-kind="sending"]')).not.toBeNull();
+  expect(container.querySelector('[data-tutorial-destination="true"]')?.getAttribute("data-target")).toBe("smallboard-0");
+  click(cell(7, 1)); expect(cell(7, 1).getAttribute("aria-label")).toContain("vazia");
+  tick(2600); expect(cell(7, 0).getAttribute("aria-label")).toContain("vazia");
 });
 it("fits the pointer viewBox to measured scene dimensions on resize", () => {
   let portrait = false;
@@ -160,4 +176,25 @@ it("session return backup is scoped to its history entry", () => {
   localStorage.setItem("game_progress_spttt", "2");
   expect(validateReturn({ destination: ROUTES.SPTTT_AI, difficulty: 4 }).difficulty).toBe(1);
   expect(validateReturn({ destination: ROUTES.SPTTT_AI, difficulty: 2 }).difficulty).toBe(2);
+});
+
+it("remounts phase popups and animates the authored O while keeping input locked", () => {
+  render();
+  const first = container.querySelector('[data-tutorial-popup="instruction"]');
+  click(cell(4, 2));
+  expect(container.querySelector('[data-tutorial-popup="instruction"]')).not.toBe(first);
+  expect(button("Continuar")).toBeUndefined();
+  tick();
+  expect(button("Dica")).toBeUndefined();
+  expect(container.querySelectorAll('[data-tutorial-target]')).toHaveLength(0);
+  act(() => cell(4, 2).dispatchEvent(new MouseEvent("mouseover", { bubbles: true })));
+  expect(container.querySelector('[data-target="smallboard-2"]')?.className).toContain("previewNext");
+  expect(container.querySelector('[data-phase="active"]')).not.toBeNull();
+  click(cell(4, 2)); tick(2500);
+  expect(container.textContent).toContain("Vez de O.");
+  tick(300);
+  expect(cell(2, 6).querySelector('[data-tutorial-spawned]')).not.toBeNull();
+  expect(cell(6, 0).getAttribute("aria-disabled")).toBe("true");
+  click(cell(6, 0)); expect(cell(6, 0).getAttribute("aria-label")).toContain("vazia");
+  tick(1500); expect(cell(6, 0).getAttribute("aria-disabled")).toBe("false");
 });

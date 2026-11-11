@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { arrowPath, type Rect } from "./pointerGeometry";
+import { arrowPath, popupSides, type Rect } from "./pointerGeometry";
 
 it("stops outside source and destination edges rather than crossing their symbols", () => {
   const from = { left: 0, top: 0, width: 40, height: 40 };
@@ -31,4 +31,11 @@ it("renders a self-send as an outside loop instead of an invisible zero-length a
 it("omits unmeasurable and overlapping non-nested targets", () => {
   expect(arrowPath({ left: 0, top: 0, width: 0, height: 10 }, { left: 50, top: 50, width: 10, height: 10 }, 2)).toBeNull();
   expect(arrowPath({ left: 0, top: 0, width: 40, height: 40 }, { left: 30, top: 0, width: 40, height: 40 }, 2)).toBeNull();
+});
+
+it.each(Array.from({ length: 9 }, (_, i) => i))("places popups by board %s on both axes", board => {
+  const primary = popupSides(board), secondary = popupSides(board, true);
+  expect(primary[0]).toBe(board % 3 === 2 ? "right" : "left");
+  expect(primary[1]).toBe(board >= 6 ? "below" : "above");
+  expect(secondary[0]).not.toBe(primary[0]); expect(secondary[1]).not.toBe(primary[1]);
 });

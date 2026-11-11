@@ -1,3 +1,4 @@
+import type { ReliableServerEvents } from "../../../Shared/Multiplayer/protocol";
 import type {
   ClassroomCode,
   ClassroomJoinedPayload,
@@ -122,8 +123,8 @@ export interface StatePayload {
 
 export interface BombGameClientToServerEvents {
   sync_time: (reply: (serverNow: number) => void) => void;
-  create_room: (payload: { playerName: string; hintsEnabled: boolean; classroomCode?: ClassroomCode; levelId?: BombLevelId }) => void;
-  join_room: (payload: { code: string; playerName: string }) => void;
+  create_room: (payload: { requestId?: string; playerName: string; hintsEnabled: boolean; classroomCode?: ClassroomCode; levelId?: BombLevelId }) => void;
+  join_room: (payload: { requestId?: string; code: string; playerName: string }) => void;
   set_role_preference: (payload: { code: string; preference: RolePreference }) => void;
   set_ready: (payload: { code: string; ready: boolean }) => void;
   submit_action: (payload: { code: string; actionId: string; roundId?: string; intent: BombGameIntent }) => void;
@@ -134,7 +135,7 @@ export interface BombGameClientToServerEvents {
   list_open_rooms: (payload: { classroomCode: ClassroomCode }) => void;
 }
 
-export interface BombGameServerToClientEvents {
+export interface BombGameServerToClientEvents extends ReliableServerEvents {
   room_created: (payload: RoomPayload) => void;
   room_joined: (payload: RoomPayload) => void;
   state_updated: (payload: StatePayload) => void;

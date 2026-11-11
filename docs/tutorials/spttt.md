@@ -1,57 +1,68 @@
 # Super Jogo da Velha: implemented playable tutorial
 
-Implemented November 5, 2026; presentation revised November 8 following the Crown Chase lesson's board reuse, popup, hint, focus, and correction patterns. Replaces SPTTT's explanation overlays with a separate playable route using the shared session/history and production v2 rules. See [overview.md](overview.md) and [technical-contract.md](technical-contract.md).
+Material redesign implemented November 10, 2026, following the Crown Chase lesson. The child plays X in five prepared exercises, using the production v2 rules and normal board renderer. Exercises are independent except for the alternating moves within exercise 2. All child-facing copy is Brazilian Portuguese. See [overview.md](overview.md) and [technical-contract.md](technical-contract.md).
 
 ## Teaching sequence
 
-The child plays X. These are prepared exercises, not a continuous competitive match. Only exercises 2–3 share a position and show actual alternating moves. All child-facing copy is Brazilian Portuguese.
+Indices below are zero-based, in reading order; children see Portuguese positional names.
 
-Coordinates below are zero-based board/cell indices in reading order; children see positional names instead.
+| Exercise / title | Setup and action | Advance |
+|---|---|---|
+| 1 — Tabuleiro pequeno | Board 4 active; X at 0/1, O at 3/4. Complete a line of three X at cell 2. Touch devices also show the two-tap reminder. | Keep the normal large X visible with `Tabuleiro conquistado!` and explain that three conquered boards in a line win the match. Automatically advance after four visible seconds. |
+| 2 — Mandar O | Fresh, empty board 4. Explain that each cell sends O to the board in the same position. Invite mouse hover / one touch to preview using the real renderer. Any legal first choice is accepted; no target is pre-marked. | Show its sending arrow for 2.5 visible seconds. `Vez de O.` precedes the authored reply by 300 ms. O appears with a pop-in; its arrow explains where X must play for 1.5 visible seconds, with input locked. Enable X on that board; any legal move advances after one visible second. No manual acknowledgement. |
+| 3 — Mande O | Board 7 active; board 1 outlined in gold. Primary instruction distinguishes playing below from sending O to the marked board; secondary `Você joga aqui.` points at board 7. Objective: cell 1. | Correct move shows its arrow and `Isso! O vai jogar ali.` for two visible seconds, then advances automatically. |
+| 4 — Tabuleiro fechado | Board 0 won by X with empty cells remaining; no tied board. O starts in board 6 and plays cell 0 after 1.8 visible seconds. | Explain that the destination is already conquered and X may play in any open board. This is the lesson's sole `Continuar`. Any legal X move then shows its sending arrow for 1.5 visible seconds before automatic advance. |
+| 5 — Tabuleiro grande | X owns boards 0/1. Board 2 has X at 0/1 and O at 3/4. Complete cell 2. | Production rules produce a real match win and winning line [0,1,2]. Show `Você venceu!` for four visible seconds, record completion, then show the ready screen. |
+| Ready — Super Jogo da Velha | Clean `createInitialState()` board. `Agora é sua vez de jogar!` plus `A primeira jogada pode ser em qualquer casa.` | `Jogar` returns to the intended mode/menu; `Repetir tutorial` restarts without clearing history. |
 
-| Exercise | Action and progression |
-|---|---|
-| 1: Small-board win | Center board (4), two Xs at cells 0/1 and two Os at 3/4. `Você é X` / `Complete uma linha de três X.` Complete cell 2, show the normal large X with `Tabuleiro conquistado!` for four visible seconds. |
-| 2: Sending O | Fresh center board. Play its upper-right cell (2), connecting that cell to the upper-right board (2). Hold the result for Continue. |
-| 3: Being sent | Continue starts a 1.8-visible-second opponent demonstration: O legally plays cell 6 in board 2. Explain that this sends X to board 6. Minha vez enables input there; any empty cell advances. Show the resulting destination until Continue. |
-| 4: Choose a destination | Fresh position, board 7 active. Ask the child to send O to board 1. Highlight the destination board, without initially marking the answer cell. Cell 1 succeeds; hold the result for Continue. |
-| 5: Free choice | New fixture: board 0 won by X, board 4 tied, O to move in board 6. After 1.8 visible seconds O legally plays cell 0. Explain why all unfinished boards are now available and that tied boards also stay closed. Minha vez enables input; accept any legal X move. Hold its sending result until Continue. |
-| 6: Large-board win | Fresh fixture: X owns boards 0/1; board 2 has two Xs at 0/1 and Os at 3/4. Complete cell 2, producing a real match win with line [0,1,2]. Hold the outcome for four visible seconds, record completion, then show a clean normal starting board. |
-| Ready | Jogar returns to the intended mode/menu; Repetir tutorial restarts without clearing earlier history. |
-
-Prepared fixtures need not represent a replay of a fully authored match. Board outcomes and all demonstrated/player actions use the real rules. There is no competitive AI in practice.
+O's deterministic reply in exercise 2 prefers cell `8 - d` in destination board `d`. It rejects occupied cells and cells 4 or d, falling back to the first empty cell outside those exclusions whose destination is open. This also handles X's center-cell self-send. Every reply is applied through production `applyMove`; no competitive AI runs.
 
 ## Guidance and interaction
 
-The real SPTTT board renderer, dimensions, spacing, borders, X/O proportions, winner symbols, touch preview/confirmation, and board highlights are reused without tutorial geometry or symbol-size overrides. Only page chrome/HUD is removed. Invalid cells share the normal unavailable styling; practice input locks do not recolor legal cells during observations.
+Dica appears only while active in objective exercises 1, 3 and 5. First press or two meaningful misses gives level 1; second press or three misses gives level 2. Guidance resets on each new exercise, never plays or skips, and cannot exceed level 2.
 
-The board sits in the center column between equal side columns, independent of which blue popup is visible. Instructions alternate left/right in wide landscape and above/below in portrait or narrow landscape. Existing board sizing is retained even where stacking requires scrolling. Short secondary information can occupy the opposite side; there is no exercise label or repeated textual cell-to-board mapping.
+- Exercises 1/5: level 1 marks the objective cell gold. Level 2 adds a pointer and `Jogue na casa dourada.`
+- Exercise 3: level 1 is a text clue about the same position, without marking or focusing the answer. Level 2 marks the cell gold, adds a pointer and the explicit instruction.
+- Keyboard focus moves to a revealed target. Ordinary entry uses the first legal cell, keeping exercise 3's answer undisclosed.
+- Touch's first preview tap and mouse hover remain neutral and use normal preview behavior.
 
-Step 2 immediately marks its target to demonstrate the sending rule. Dica or two unsuccessful attempts reveals a gold target with a pointer in other action exercises. The separate lightbulb control follows Crown Chase; hints add no visible explanatory text, never make a move, and never skip an objective. Keyboard focus moves to a hinted cell; ordinary entry focuses a legal cell without exposing the answer to the destination challenge. Portuguese positional/occupancy labels remain. The first exercise shows a short two-tap reminder only on touch-oriented devices.
+Legal objective misses are applied as previews, with a 2.6-visible-second correction before restoring the exact exercise. Exercise 3 keeps the arrow from the chosen cell to its actual destination and says `Essa casa manda O para outro tabuleiro.` Exercises 1/5 ask the child to complete the X line. Illegal attempts leave the board unchanged and explain occupancy, a closed board, or the active-board restriction. Outside board 7, exercise 3 says `Você joga no tabuleiro de baixo.`
 
-Pointers connect popups to relevant boards/cells and chosen cells to destination boards. SVG viewBox dimensions match the measured scene rather than stretching a square coordinate system. Rounded gold strokes with a pale outline and proportionate arrowheads stop outside their targets. A same-board send uses a curved loop. Resize observation and cancellable animation-frame measurement follow the normal board's pulse/hover geometry. Hidden pages stop frame tracking; unmount/revision changes cancel it.
+Corrections occupy the popup area, outside the playable board (`data-feedback-placement="popup-area"`); ordinary popups and pointers dim. This preserves the active board and the previewed cell. Input locks synchronously during corrections, observations and demonstrations. Skip and navigation remain available.
 
-Titles, paragraphs, toolbar/buttons, and central feedback explicitly own their text strokes. The leaking global Contact paragraph/strong/heading rules are scoped with `:where(.contato)` to preserve their specificity while preventing cross-page styling.
+## Presentation and timing
 
-Legal moves missing a specific objective are previewed and restored after 2.6 visible seconds with a brief objective reminder, without describing them as illegal. Illegal attempts leave the board unchanged and explain occupancy, active-board restrictions, or closed boards. Corrections appear centrally over the board while ordinary popups dim, matching Crown Chase's feedback hierarchy. A touch preview is neutral. Input locks synchronously during feedback, observation, and demonstrations; skip/navigation remain available.
+The normal board's geometry, dimensions, spacing, borders, X/O proportions, winner symbols, legal-cell styling and preview behavior are reused. Practice hides normal HUD and victory controls. The optional adapter adds only target/destination styling, raw intent reporting, and the authored spawned-cell animation. Winner symbols also pop in for practice; normal gameplay remains the default without the adapter.
 
-Routing explanations use manual acknowledgement. Small/large wins use four-second observations. Every delayed transition belongs to TutorialSession, pauses while hidden, and cancels on replay, skip, navigation, or unmount. Reduced-motion CSS suppresses practice motion without removing reading periods. Progress does not depend on animation events.
+Instruction popups use a distinct darker blue (#0369a1), white outlined text, light-red emphasis with a thin dark-red outline, and chunky buttons with hover lift, pressed and focus states. Primary and secondary popups remount per stage/phase with a 200 ms appearance; O and winner symbols use a 300 ms pop-in. Primary position follows the subject board's column in landscape and row in portrait; secondary uses the opposite side. Every landscape uses side-by-side layout. Board geometry is not overridden.
 
-## Entry and isolation
+Pointers retain scene-sized SVG coordinates, rounded strokes, edge clipping, same-board curved loops, resize measurement and cleanup. All progression timers use `TutorialSession.wait`: hidden time is excluded, and replay, skip, stage changes and unmount cancel pending work. Reduced motion suppresses cosmetic animation and transitions while retaining reading durations. Progress never depends on animation events.
+
+## Entry, history and isolation
 
 - Route: `ROUTES.SPTTT_TUTORIAL`, `/super-jogo-da-velha/tutorial`.
-- Identity: `{ game: "spttt", scope: "core", version: 1 }`. Legacy `tutorial_spttt_v1_completed` is not used as playable completion or deleted.
-- Local, AI, and online-lobby gates check history before gameplay/room hooks mount. Existing online sessions bypass onboarding; direct tutorial entry with an active session redirects to the lobby. App route cleanup preserves that session during the redirect.
-- The rules/menu Tutorial button explicitly replays the lesson and returns to the menu. Automatic entry retains the requested local/AI/lobby destination, with validated unlocked AI difficulty.
-- Router state carries return context, backed by session storage scoped to the history entry. Invalid/direct entry returns to the rules menu; refresh starts exercise 1.
-- Pular records dismissal. Ordinary navigation/unmount cancels without writing completion or dismissal. Replay preserves earlier history.
-- Practice never mounts normal gameplay pages or room hooks. The renderer suppresses AI, unlocks, and ordinary winner-overlay timers when its practice adapter is present. Normal match analytics do not run; global page views still do.
+- Identity: `{ game: "spttt", scope: "core", version: 2 }`. Earlier playable and legacy `tutorial_spttt_v1_completed` keys remain untouched. This material redesign gets independent completion/dismissal history.
+- Local, AI and online-lobby gates run before normal match/room hooks mount. Active online sessions bypass onboarding. Direct tutorial entry with an active session redirects to the lobby without replacing it.
+- Explicit menu replay returns to the rules menu; automatic entry retains the validated local/AI/lobby destination and unlocked difficulty. Router state has session-storage backup scoped to the history entry. Invalid/direct context falls back to the menu; refresh restarts exercise 1.
+- Pular records dismissal. Ordinary navigation/unmount cancels without writing history. Replay preserves earlier completion. Completion is recorded only after the final observation.
+- No normal AI, unlock, room participation or normal-match victory analytics runs in practice. Global page views still exist.
 
-## Source and verification
+## Source map
 
-`src/SPTTT/Tutorial/lesson.ts` owns fixtures/identity/targets. `SPTTTTutorialController.ts` owns progression, feedback, waits and history. `Pages/tutorialPage.tsx`, `TutorialConnection.tsx`, `pointerGeometry.ts`, and `tutorial.module.css` own presentation. `TutorialGate.tsx` and `navigation.ts` own entry/return. `Components/SPTTT.tsx` exposes an optional practice adapter, while normal gameplay remains the default.
+| Source | Responsibility |
+|---|---|
+| `src/SPTTT/Logic/v2/` | Production legality, board outcomes, next-board selection and match wins. |
+| `src/SPTTT/Tutorial/lesson.ts` | Identity, fixtures, objective cells and deterministic O reply. |
+| `src/SPTTT/Tutorial/SPTTTTutorialController.ts` | Phases, synchronous locking, attempts, two-level hints, previews/restoration, session waits and history. |
+| `src/SPTTT/Pages/tutorialPage.tsx` | Copy/emphasis, controls, focus, visibility/lifecycle and popup-area feedback. |
+| `src/SPTTT/Tutorial/TutorialConnection.tsx`, `pointerGeometry.ts`, `tutorial.module.css` | Measured pointers, axis-aware popup placement and presentation. |
+| `src/SPTTT/Components/SPTTT.tsx`, `Style/SPTTT.module.css` | Optional practice adapter and animations; original board sizing. |
+| `src/SPTTT/Tutorial/TutorialGate.tsx`, `navigation.ts` | Entry gates and validated return context. |
 
-Controller and jsdom React tests cover the full lesson, production-rule outcomes, all nine follow-up choices, legal-alternative restoration, hints, input locking, touch confirmation, hidden-time pause, cancellation, StrictMode, gates, replay, storage failure, and return validation. These are code-based checks. Browser/visual verification and classroom learning validation have not been performed for this integration.
+## Verification record — 2026-11-10
 
-November 5 verification: 48 checks passed across SPTTT and the shared tutorial suites; production build and lint for changed source passed. The full suite reported 379 passing checks and two unrelated Rubik's interaction timeouts; both affected files then passed all 14 checks with one worker. Repository-wide lint still reports 60 errors and eight warnings outside the changed SPTTT/App/routes source. These results do not establish visual fit or learning effectiveness.
+Code-only verification; browser checks, screenshots, Playwright and local visual preview were prohibited and were not performed. Visual fit, popup/pointer overlap, narrow-landscape layout, animation appearance and classroom learning effectiveness remain unverified.
 
-November 8 revision: 85 checks passed across SPTTT, shared tutorial, and Crown Chase tutorial suites. New code checks cover normal/practice board and SVG class parity, locked-input appearance, visual-only hints/focus, central feedback, scene-sized SVG viewBoxes on resize, edge clipping, and same-board loops. Production build and changed-source lint passed. Browser-based visual verification was not authorized or performed; these checks do not establish pixel-level visual equivalence or classroom effectiveness.
+Controller and jsdom interaction tests cover the five-exercise sequence, sole Continue, all nine initial sending choices and legal O replies, follow-up choices, real outcomes, two-level guidance, legal preview arrows/restoration, correction placement, hidden-time pause, cancellation/replay, StrictMode, touch confirmation, keyboard focus, version-2 identity, normal-renderer parity, entry gates and return validation. Geometry tests cover both placement axes, scene proportions, clipping and self-send loops.
+
+Results: `npx vitest run src/SPTTT src/Shared/Tutorial src/CrownChase/Tutorial` passed all 110 tests in nine files. `npm run build` passed TypeScript and the production build; Vite reported its large-chunk warning. Targeted ESLint passed all eight changed TypeScript/TSX files. The full repository test suite was not run for this scoped change.

@@ -1,6 +1,7 @@
 import http from "node:http";
 
 import express from "express";
+import { logLifecycle, shutdownReliability } from "./sockets/reliability.ts";
 import { Server, type Namespace } from "socket.io";
 
 import type {
@@ -39,11 +40,12 @@ import {
   getClassroomMonitorChannel,
 } from "./classrooms/classroomMonitor.ts";
 
-export function createMultiplayerServer() {
+export function createMultiplayerServer({ disconnectGraceMs = 30_000 }: { disconnectGraceMs?: number } = {}) {
   const app = express();
   const httpServer = http.createServer(app);
   const allowedOrigins = resolveAllowedOrigins(process.env.CLIENT_ORIGINS);
   const io = new Server(httpServer, {
+    maxHttpBufferSize: 64 * 1024,
     cors: {
       origin: allowedOrigins.length === 0 ? true : allowedOrigins,
       methods: ["GET", "POST"],
@@ -106,17 +108,33 @@ export function createMultiplayerServer() {
       .emit("classroom_monitor_updated", payload);
   });
 
-  registerRoomHandlers(crownChaseNamespace, classroomStore, classroomMonitor);
-  registerCacaSomaRoomHandlers(cacaSomaNamespace, classroomStore, classroomMonitor);
-  registerMathWarRoomHandlers(mathWarNamespace, classroomStore, classroomMonitor);
-  registerStopRoomHandlers(stopNamespace, classroomStore, classroomMonitor);
-  registerSptttRoomHandlers(sptttNamespace, classroomStore, classroomMonitor);
-  registerBombGameRoomHandlers(bombGameNamespace, classroomStore, classroomMonitor);
+  registerRoomHandlers(crownChaseNamespace, classroomStore, classroomMonitor, disconnectGraceMs);
+  registerCacaSomaRoomHandlers(cacaSomaNamespace, classroomStore, classroomMonitor, disconnectGraceMs);
+  registerMathWarRoomHandlers(mathWarNamespace, classroomStore, classroomMonitor, disconnectGraceMs);
+  registerStopRoomHandlers(stopNamespace, classroomStore, classroomMonitor, disconnectGraceMs);
+  registerSptttRoomHandlers(sptttNamespace, classroomStore, classroomMonitor, disconnectGraceMs);
+  registerBombGameRoomHandlers(bombGameNamespace, classroomStore, classroomMonitor, disconnectGraceMs);
+
+  let stopping = false;
+  const close = async () => {
+    if (stopping) return;
+    stopping = true;
+    logLifecycle("server_stopping", "/");
+    for (const namespace of [crownChaseNamespace, mathWarNamespace, sptttNamespace, cacaSomaNamespace, stopNamespace, bombGameNamespace]) {
+      namespace.emit("room_closed", { code: "", reason: "room_expired", message: "O servidor está reiniciando. Entre em uma nova sala em instantes." });
+      shutdownReliability(namespace);
+    }
+    classroomStore.dispose();
+    await new Promise<void>((resolve) => io.close(() => resolve()));
+    // Socket disconnects during close must not leave recovery timers behind.
+    for (const namespace of [crownChaseNamespace, mathWarNamespace, sptttNamespace, cacaSomaNamespace, stopNamespace, bombGameNamespace]) shutdownReliability(namespace);
+  };
 
   return {
     app,
     httpServer,
     io,
+    close,
   };
 }
 

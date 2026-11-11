@@ -35,6 +35,7 @@ export default function BombGamePage() {
 
   return <div className={styles.page}>
     {!activeMatch && <RoomBar game={game} onLeave={() => setLeaveOpen(true)} />}
+    {game.connectionStatus === "connecting" && <div role="status" className={styles.sessionWarning}>Reconectando à sala... O tempo continua correndo.</div>}
     {game.connectionStatus === "disconnected" && <div role="alert" className={styles.sessionWarning}>Conexão interrompida. Esta partida não pode ser retomada. <button onClick={leaveRoom}>Sair</button></div>}
     {game.opponentDisconnected && <div role="alert" className={styles.sessionWarning}>Seu parceiro desconectou. O tempo continua correndo. <button onClick={leaveRoom}>Sair</button></div>}
     {!game.gameState ? <RoleSelection game={game} /> : game.gameState.phase === "countdown" ? <RoleCountdown state={game.gameState} /> : game.gameState.phase === "replay_countdown" ? <ReplayCountdown state={game.gameState} /> : ["won", "lost"].includes(game.gameState.phase) ? <ResultOverlay game={game} onReturn={leaveRoom} /> : <ActiveMatch game={game} onLeave={() => setLeaveOpen(true)} />}
@@ -71,12 +72,12 @@ function RoleSelection({ game }: { game: GameApi }) {
     <h1>Nível {level.id} · {level.title}</h1>
     <div className={styles.summaryChips}><span>⏱ {formatBombDuration(level.durationSeconds)}</span><span>❤️ {level.lives} corações</span><span>{game.hintsEnabled ? "Com dicas para o Manual" : "Sem dicas"}</span></div>
     <p>Escolha seu papel</p>
-    <div className={styles.roleButtons}>{options.map(({ value, label, Icon, text }) => <button key={value} aria-pressed={me?.preference === value} className={me?.preference === value ? styles.selectedButton : ""} onClick={() => game.setPreference(value)} disabled={Boolean(me?.ready) || game.connectionStatus === "disconnected"}><Icon aria-hidden="true" /><strong>{label}</strong><span>{text}</span></button>)}</div>
+    <div className={styles.roleButtons}>{options.map(({ value, label, Icon, text }) => <button key={value} aria-pressed={me?.preference === value} className={me?.preference === value ? styles.selectedButton : ""} onClick={() => game.setPreference(value)} disabled={Boolean(me?.ready) || ["connecting", "disconnected"].includes(game.connectionStatus)}><Icon aria-hidden="true" /><strong>{label}</strong><span>{text}</span></button>)}</div>
     <div className={styles.playerCards}>{game.players.map((player) => <article key={player.seat} className={player.ready ? styles.playerReady : ""}><strong>{player.seat === game.playerSeat ? "Você" : player.name}</strong><span>{preferenceLabel(player.preference)}</span><span>{player.ready ? "✓ Pronto" : "Escolhendo…"}</span></article>)}</div>
     <p>Se os dois escolherem o mesmo, o jogo sorteia.</p>
     <p>O jogo começa quando os dois apertam Estou pronto!</p>
     {me?.ready && <p role="status">Esperando seu amigo…</p>}
-    <button className={styles.readyButton} disabled={game.connectionStatus === "disconnected" || game.opponentDisconnected} onClick={() => game.setReady(!me?.ready)}>{me?.ready ? "Cancelar" : "Estou pronto!"}</button>
+    <button className={styles.readyButton} disabled={["connecting", "disconnected"].includes(game.connectionStatus) || game.opponentDisconnected} onClick={() => game.setReady(!me?.ready)}>{me?.ready ? "Cancelar" : "Estou pronto!"}</button>
   </section></main>;
 }
 
@@ -200,7 +201,7 @@ function ResultOverlay({ game, onReturn }: { game: GameApi; onReturn: () => void
     <p>{state.resultReason === "time" ? "O tempo acabou." : state.resultReason === "lives" ? "Os corações acabaram." : "Vocês resolveram todas as seções!"}</p>
     <div className={styles.voteList}>{game.players.map((player) => <div key={player.seat}><span>{player.name}</span><span className={state.replayVotes.includes(player.seat) ? styles.voteYes : styles.voteWaiting}>{state.replayVotes.includes(player.seat) ? "Quer jogar novamente ✓" : "Ainda não decidiu"}</span></div>)}</div>
     <p role="status">{localVote ? "Esperando seu amigo…" : state.replayVotes.length > 0 ? "Seu amigo quer jogar de novo!" : "Querem tentar outra vez?"}</p>
-    <div className={styles.resultActions}><button disabled={game.connectionStatus === "disconnected" || game.opponentDisconnected} className={localVote ? styles.cancelReplayButton : styles.replayButton} onClick={() => game.setReplayVote(!localVote)}>{localVote ? "Cancelar" : "Jogar de novo"}</button><button className={styles.lobbyButton} onClick={onReturn}>Sair</button></div>
+    <div className={styles.resultActions}><button disabled={["connecting", "disconnected"].includes(game.connectionStatus) || game.opponentDisconnected} className={localVote ? styles.cancelReplayButton : styles.replayButton} onClick={() => game.setReplayVote(!localVote)}>{localVote ? "Cancelar" : "Jogar de novo"}</button><button className={styles.lobbyButton} onClick={onReturn}>Sair</button></div>
   </section></main>;
 }
 

@@ -856,3 +856,8 @@
     height: min(95vw, 55dvh);
   }
 }
+
+.practiceSpawn { display: contents; }
+.practiceSpawn > *, .practiceWinner { animation: practiceAppear 300ms ease-out; }
+@keyframes practiceAppear { from { opacity: 0; scale: .7; } to { opacity: 1; scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .practiceSpawn > *, .practiceWinner { animation: none; } }

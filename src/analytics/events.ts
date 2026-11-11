@@ -165,6 +165,15 @@ export function formatAiDifficulty(difficulty: number): string {
 }
 
 export const analytics = {
+  multiplayerRoomCreateResult(parameters: MultiplayerJoinResultParameters): boolean {
+    return sendAnalyticsEvent("multiplayer_room_create_result", {
+      game_id: parameters.gameId,
+      join_type: parameters.joinType,
+      success: parameters.success,
+      wait_ms: Math.max(0, Math.round(parameters.waitMs)),
+      error_code: parameters.success ? undefined : parameters.errorCode,
+    });
+  },
   pageViewed({ pageTitle, pageLocation }: PageViewedParameters): boolean {
     return sendAnalyticsEvent("page_view", {
       page_title: pageTitle,

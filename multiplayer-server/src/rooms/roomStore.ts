@@ -9,7 +9,7 @@ type RoomStoreShape = {
   closeTimeout: NodeJS.Timeout | null;
 };
 
-export function createRoomStore<TRoom extends RoomStoreShape>() {
+export function createRoomStore<TRoom extends RoomStoreShape>(onDelete?: (room: TRoom) => void) {
   const rooms = new Map<string, TRoom>();
 
   const getRooms = (): Map<string, TRoom> => rooms;
@@ -34,6 +34,7 @@ export function createRoomStore<TRoom extends RoomStoreShape>() {
       clearTimeout(room.closeTimeout);
     }
 
+    onDelete?.(room);
     rooms.delete(code);
   };
 

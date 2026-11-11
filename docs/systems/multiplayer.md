@@ -1,6 +1,6 @@
 # Multiplayer Backend
 
-Reference refreshed October 12, 2026. Implementation, live deployment, and classroom validation are separate claims; this refresh reports no new runtime checks.
+Reference updated November 10, 2026 for the multiplayer reliability refactor. Code checks and local socket tests do not establish live deployment or classroom validation.
 
 ## Purpose
 
@@ -20,7 +20,7 @@ This is not a rules doc for any specific game. Crown Chase remains the first ref
 - Crown Chase, Math War, Super Jogo da Velha, Caça Soma, Stop Matemático, and Bomb Game support one shared temporary classroom code that groups each game's visible waiting rooms.
 - Student classroom membership is remembered across supported games in browser `localStorage`; room and match sessions remain game-specific.
 - Temporary classroom sessions are in memory, last 8 hours, and can be deleted from the creating browser.
-- Reconnection after refresh is not implemented yet.
+- Anonymous session recovery after refresh or a temporary disconnect is supported within a 30-second window while the same backend process remains alive.
 - Crown Chase uses the root Socket.io namespace.
 - Math War uses the `/math-war` namespace.
 - Stop Matemático uses the `/stop` namespace.
@@ -155,7 +155,7 @@ These were deliberate choices, not accidents:
 - Full game state is broadcast after every accepted move.
 - Room state lives only in memory.
 - There is no database for Phase 1.
-- There is no reconnection flow yet.
+- Anonymous recovery uses a server-issued token independent of the transport socket ID.
 - There is no account system or permanent player identity.
 - Multiplayer was implemented for one game first instead of trying to build a fully generic engine up front.
 - The server supports multiple games, but each game still keeps its own protocol, adapter, hook, and room handler.
@@ -293,19 +293,17 @@ Any board game added later should follow the same split.
 
 ## Session Behavior
 
-The current client hook stores lightweight multiplayer session data in module state plus `sessionStorage`.
+All six game hooks use `src/Shared/Multiplayer/connection.ts`. The controller starts connecting on lobby entry, supports HTTP polling and WebSocket upgrades/fallback, and permits up to 120 seconds for initial startup. Individual connection failures remain pending until that deadline. Create/join operations have one outstanding request, an ID, a five-second response retry, and a server acknowledgement. They are sent only after `session_ready`; repeat clicks do not queue additional rooms. Leaving the online route cancels the controller, including pending startup.
 
-This helps with normal in-app navigation inside the same tab, but it is not true reconnection.
+`multiplayer-server/src/sockets/reliability.ts` owns the network boundary and per-namespace anonymous sessions. A cryptographically random resume token is kept in tab-scoped sessionStorage, separately from game snapshots. Room participants use a stable server-side channel rather than the ephemeral transport socket ID. The token is a temporary bearer credential, not a student account or analytics identifier; never log it.
 
-Current behavior:
+After an unexpected disconnect, the participant is marked disconnected and the room has a 30-second recovery window. Gameplay commands are blocked during recovery. On reconnection or refresh, the server validates the token, rejoins the room and emits a fresh game-specific room snapshot before play resumes. Other participants receive updated presence. Timed games keep their existing authoritative deadlines running; a disconnect does not buy extra time. On grace expiry, board/Caça Soma/Bomb rooms close; Stop retains its existing policy that a departed non-host may leave the match running. A Stop host gets the same recovery window before room closure. Explicit leave still applies immediately.
 
-- leaving the online route closes the room session on purpose
-- refreshing the page is effectively a disconnect
-- the backend may keep the room alive briefly during the disconnect grace window, but the frontend does not rejoin automatically
+Rooms and tokens are in process memory. A restart or redeploy invalidates them; the client reports that the room is unavailable instead of pretending to resume saved state. Browser storage can be unavailable; live in-page recovery still works, but refresh recovery then cannot be guaranteed. A token cannot attach a second live socket to the same participant.
 
-The room/rematch example above describes Crown Chase's two-seat lifecycle. Stop requires all match players' rematch votes, Caça Soma supports two or four seats, and Bomb Game has role/ready/countdown/replay phases. Use the game handler for actual capacity, start conditions, and vote policy rather than treating "both players" as a universal rule.
+Game handlers retain their domain rules. Shared validation, bounded packet size, per-socket request limits and exception containment protect every namespace. Room deletion clears timers, Socket.IO channel membership and request results for the closed room. Stores and helper closures belong to each server instance. SIGTERM/SIGINT invoke bounded graceful shutdown. Structured logs contain event/namespace/outcome, without names, room codes, tokens, payloads or raw exception messages.
 
-This is good enough for Phase 1 and should not be treated as a bug unless reconnection work is explicitly in scope.
+Deploy the backend before deploying a frontend that requires this handshake. The hosting plan is unchanged; free Render instances can still sleep. No database or restart persistence was added.
 
 ## Client Reliability Analytics
 
@@ -493,12 +491,11 @@ If move responsiveness becomes a product problem, the first likely UX improvemen
 
 Not implemented yet:
 
-- reconnection after refresh
 - spectators
 - public matchmaking
 - persistence across backend restarts
 - canonical server room/match analytics and persistent operational history; the live classroom room-summary monitor is already implemented
-- cross-game shared multiplayer framework
+- universal game framework (shared connection and reliability helpers are implemented)
 
 These are all optional future improvements, not missing parts of the current core architecture.
 

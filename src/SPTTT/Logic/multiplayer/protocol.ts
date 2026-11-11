@@ -1,3 +1,4 @@
+import type { ReliableServerEvents } from "../../../Shared/Multiplayer/protocol";
 import type {
   ClassroomCode,
   ClassroomJoinedPayload,
@@ -42,11 +43,13 @@ export interface RoomPlayerInfo {
 }
 
 export interface CreateRoomPayload {
+  requestId?: string;
   playerName: string;
   classroomCode?: ClassroomCode;
 }
 
 export interface JoinRoomPayload {
+  requestId?: string;
   code: SptttRoomCode;
   playerName: string;
 }
@@ -142,7 +145,7 @@ export interface SptttClientToServerEvents {
   list_open_rooms: (payload: ListOpenRoomsPayload) => void;
 }
 
-export interface SptttServerToClientEvents {
+export interface SptttServerToClientEvents extends ReliableServerEvents {
   room_created: (payload: RoomCreatedPayload) => void;
   room_joined: (payload: RoomJoinedPayload) => void;
   room_ready: (payload: RoomReadyPayload) => void;

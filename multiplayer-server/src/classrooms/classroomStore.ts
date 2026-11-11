@@ -59,6 +59,10 @@ export function createClassroomStore(onDelete: (code: ClassroomCode) => void) {
   };
 
   return {
+    dispose: () => {
+      for (const classroom of classrooms.values()) clearTimeout(classroom.expiryTimeout);
+      classrooms.clear();
+    },
     createClassroom,
     deleteClassroom,
     getClassroom,

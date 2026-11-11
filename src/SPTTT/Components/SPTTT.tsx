@@ -19,6 +19,7 @@ interface PracticeAdapter {
   destination: number | null;
   revision: number;
   overlay?: ReactNode;
+  spawned?: MoveIntent | null;
 }
 
 interface SPTTTProps {
@@ -320,7 +321,7 @@ export default function SPTTT({
                 }`}
               >
                 {boardWinner && boardWinner !== "tie" && (
-                  <div className={styles["board-winner"]}>
+                  <div className={`${styles["board-winner"]} ${practice ? styles.practiceWinner : ""}`}>
                     <Piece player={boardWinner} />
                   </div>
                 )}
@@ -388,7 +389,7 @@ export default function SPTTT({
                         setPreviewBoard(null);
                       }}
                     >
-                      {cell && <Piece player={cell} />}
+                      {cell && (practice?.spawned?.boardIndex === boardIndex && practice.spawned.cellIndex === cellIndex ? <span className={styles.practiceSpawn} data-tutorial-spawned><Piece player={cell} /></span> : <Piece player={cell} />)}
                       {showHoverPreview && (
                         <div className={styles.previewPiece}>
                           <Piece player={gameState.currentPlayer} />

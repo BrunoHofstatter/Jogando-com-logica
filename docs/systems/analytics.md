@@ -811,3 +811,7 @@ their own true start and end points.
   reduction, automatic-classroom-error isolation, confirmed-room disconnects,
   intentional leave/completed-room exclusions, and connection loss during a
   pending join.
+
+## Multiplayer reliability update - November 10, 2026
+
+The shared connection controller finalizes connection failure after its overall startup/recovery deadline, rather than after each failed transport attempt. Join wait time includes cold-start retries. An unexpected transport disconnect remains a participant-side signal; successful session recovery does not emit a new join result. `multiplayer_room_create_result` records confirmed creation or final creation failure with `game_id`, `join_type`, `success`, `wait_ms`, and a controlled `error_code`. It includes creation recovered through the room-resume snapshot after a lost reply. Cancellation is excluded. No room codes, participant names, request IDs, resume tokens or raw network messages are sent. Local tests do not establish deployed GA4 collection.
