@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { io, type Socket } from "socket.io-client";
+import { type Socket } from "socket.io-client";
+import { createReliableSocket, cancelConnection, sendClassroomRequest } from "../../Shared/Multiplayer/connection";
 
 import type {
   CrownChaseClientToServerEvents,
@@ -13,7 +14,7 @@ import { ClassroomCreationTracker } from "../../analytics/ClassroomCreationTrack
 import styles from "../CSS/classrooms.module.css";
 
 const STORAGE_KEY = "managed_classroom_tokens_v1";
-const CLASSROOM_CREATION_TIMEOUT_MS = 35_000;
+const CLASSROOM_CREATION_TIMEOUT_MS = 120_000;
 let classroomCreationSequence = 0;
 
 type ClassroomSocket = Socket<
@@ -61,8 +62,11 @@ export default function ClassroomsPage() {
       return;
     }
 
-    const nextSocket: ClassroomSocket = io(serverUrl, {
-      transports: ["websocket"],
+    const nextSocket: ClassroomSocket = createReliableSocket(serverUrl, {
+      pending: () => setIsServerConnected(false),
+      failed: (message) => { setErrorMessage(message); setIsServerConnected(false); cancelPendingCreation(); },
+      hasRoom: () => false,
+      idle: () => setIsServerConnected(true),
     });
     const refreshClassrooms = () => {
       if (!nextSocket.connected) {
@@ -81,7 +85,6 @@ export default function ClassroomsPage() {
     });
     nextSocket.on("disconnect", () => {
       setIsServerConnected(false);
-      cancelPendingCreation();
       setLoadingMonitorCodes(openMonitorCodesRef.current);
     });
     nextSocket.on("classroom_created", ({ requestId, classroom }) => {
@@ -147,17 +150,17 @@ export default function ClassroomsPage() {
     });
     nextSocket.on("connect_error", () => {
       setIsServerConnected(false);
-      cancelPendingCreation();
     });
 
     const refreshInterval = window.setInterval(refreshClassrooms, 60 * 1000);
+    nextSocket.connect();
     setSocket(nextSocket);
 
     return () => {
       window.clearInterval(refreshInterval);
       clearCreationTimeout();
       creationTracker.cancel();
-      nextSocket.disconnect();
+      cancelConnection(nextSocket);
     };
   }, [cancelPendingCreation, clearCreationTimeout]);
 
@@ -188,7 +191,7 @@ export default function ClassroomsPage() {
       setIsCreatingClassroom(false);
       setErrorMessage("A criação da turma demorou demais. Tente novamente.");
     }, CLASSROOM_CREATION_TIMEOUT_MS);
-    socket.emit("create_classroom", { requestId });
+    sendClassroomRequest(socket, { requestId });
   };
 
   const deleteClassroom = (classroom: ManagedClassroom) => {

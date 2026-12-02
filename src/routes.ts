@@ -36,6 +36,7 @@ export const ROUTES = {
   HOUSES_LEVELS: "/houses/niveis",
 
   // Super Jogo Da Velha (SPTTT)
+  SPTTT_TUTORIAL: "/super-jogo-da-velha/tutorial",
   SPTTT_RULES: "/super-jogo-da-velha/regras",
   SPTTT_GAME: "/super-jogo-da-velha",
   SPTTT_AI: "/super-jogo-da-velha/computador",
@@ -50,6 +51,9 @@ export const ROUTES = {
   CACA_SOMA_LEVELS: "/caca-soma/niveis",
   CACA_SOMA_LEVEL_DYNAMIC: "/caca-soma/niveis/:levelId",
   CACA_SOMA_LEVEL_BASE: "/caca-soma/niveis",
+  // Hidden rework prototype, reachable only by typing the URL
+  CACA_SOMA_NOVO: "/caca-soma/novo",
+  CACA_SOMA_NOVO_LEVEL: "/caca-soma/novo/:levelId",
 
   // Crown Chase
   CROWN_CHASE_TUTORIAL: "/caca-coroa/tutorial",
@@ -60,6 +64,7 @@ export const ROUTES = {
   CROWN_CHASE_MP_GAME: "/caca-coroa/online/partida",
 
   // Math War
+  MATH_WAR_TUTORIAL: "/guerra-matematica/tutorial",
   MATH_WAR_RULES: "/guerra-matematica/regras",
   MATH_WAR_GAME: "/guerra-matematica",
   MATH_WAR_AI: "/guerra-matematica/computador",

@@ -9,6 +9,8 @@ import Contato from "./Main/Pages/Contato";
 import JogoStop from "./Stop/Pages/RegrasPage";
 import Teste from "./Main/Pages/Teste";
 import SPTTT from "./SPTTT/Pages/RegrasSPTTT";
+import SPTTTTutorialPage from "./SPTTT/Pages/tutorialPage";
+import SPTTTTutorialGate from "./SPTTT/Tutorial/TutorialGate";
 import JogoSPTTT from "./SPTTT/Pages/SPTTTpage";
 import SPTTTAIPage from "./SPTTT/Pages/aiGamePage";
 import SPTTTMultiplayerGamePage from "./SPTTT/Pages/multiplayerGamePage";
@@ -23,7 +25,7 @@ import "./App.css";
 import BaseGame from "./AA_baseGame/Pages/baseGamePage";
 import RotateDeviceOverlay from "./Main/Components/RotateDeviceOverlay";
 import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { ArrowLeft } from "lucide-react";
 import DamasRegras from "./AA_baseGame/Pages/regrasPage";
 import CrownChasePage from "./CrownChase/Pages/baseGamePage";
@@ -34,6 +36,9 @@ import CrownChaseAIPage from "./CrownChase/Pages/aiGamePage";
 import CrownChaseMultiplayerGamePage from "./CrownChase/Pages/multiplayerGamePage";
 import CrownChaseMultiplayerLobbyPage from "./CrownChase/Pages/multiplayerLobbyPage";
 import CacaSomaRegras from "./Caca_soma/Pages/Regras_CacaSoma";
+// Hidden Caça Soma rework prototype; lazy so it stays out of the main bundle.
+const CacaSomaNovoSelectPage = lazy(() => import("./Caca_soma/Novo/NovoLevelSelectPage"));
+const CacaSomaNovoGamePage = lazy(() => import("./Caca_soma/Novo/NovoLevelGamePage"));
 import ClassMenu from "./RubiksClass/Classes/ClassMenu";
 import Dimensions from "./RubiksClass/Classes/oldClass1/old_class1.tsx";
 import CubeTestPage from "./RubiksClass/Classes/Class1_dimensions/CubeTestPage";
@@ -42,6 +47,8 @@ import Class2FaceArea from "./RubiksClass/Classes/Class2_faceArea/Class2FaceArea
 import Class3TotalSquares from "./RubiksClass/Classes/Class3_totalSquares/Class3TotalSquares";
 import CalculationDemoPage from "./Shared/Calculation/CalculationDemoPage";
 import MathWarRegras from "./MathWar/Pages/regrasPage";
+import MathWarTutorialPage from "./MathWar/Pages/tutorialPage";
+import MathWarTutorialGate from "./MathWar/Tutorial/TutorialGate";
 import MathWarPage from "./MathWar/Pages/baseGamePage";
 import MathWarAIPage from "./MathWar/Pages/aiGamePage";
 import MathWarMultiplayerGamePage from "./MathWar/Pages/multiplayerGamePage";
@@ -140,6 +147,7 @@ const RETURN_ROUTE_MAP: Record<string, string> = {
   [ROUTES.HOUSES_RULES]: ROUTES.GAMES,
   [ROUTES.HOUSES_GAME]: ROUTES.HOUSES_RULES,
   [ROUTES.HOUSES_LEVELS]: ROUTES.HOUSES_RULES,
+  [ROUTES.SPTTT_TUTORIAL]: ROUTES.SPTTT_RULES,
   [ROUTES.SPTTT_RULES]: ROUTES.GAMES,
   [ROUTES.SPTTT_GAME]: ROUTES.SPTTT_RULES,
   [ROUTES.SPTTT_AI]: ROUTES.SPTTT_RULES,
@@ -149,7 +157,8 @@ const RETURN_ROUTE_MAP: Record<string, string> = {
   [ROUTES.CACA_SOMA_GAME]: ROUTES.CACA_SOMA_RULES,
   [ROUTES.CACA_SOMA_MP_LOBBY]: ROUTES.CACA_SOMA_RULES,
   [ROUTES.CACA_SOMA_MP_GAME]: ROUTES.CACA_SOMA_MP_LOBBY,
-  [ROUTES.CACA_SOMA_LEVELS]: ROUTES.CACA_SOMA_RULES, 
+  [ROUTES.CACA_SOMA_LEVELS]: ROUTES.CACA_SOMA_RULES,
+  [ROUTES.CACA_SOMA_NOVO]: ROUTES.CACA_SOMA_RULES,
   [ROUTES.DAMAS_RULES_BASE]: ROUTES.GAMES,
   [ROUTES.BASE_GAME]: ROUTES.DAMAS_RULES_BASE,
   [ROUTES.CROWN_CHASE_RULES]: ROUTES.GAMES,
@@ -166,6 +175,7 @@ const RETURN_ROUTE_MAP: Record<string, string> = {
   [ROUTES.CLASS_3]: ROUTES.CLASS_MENU,
   [ROUTES.CUBE_TEST]: ROUTES.CLASS_MENU,
   [ROUTES.CALCULATION_DEMO]: ROUTES.HOME,
+  [ROUTES.MATH_WAR_TUTORIAL]: ROUTES.MATH_WAR_RULES,
   [ROUTES.MATH_WAR_RULES]: ROUTES.GAMES,
   [ROUTES.MATH_WAR_GAME]: ROUTES.MATH_WAR_RULES,
   [ROUTES.MATH_WAR_AI]: ROUTES.MATH_WAR_RULES,
@@ -180,6 +190,10 @@ function getReturnRoute(pathname: string): string | null {
 
   if (pathname.startsWith(`${ROUTES.CACA_SOMA_LEVELS}/`)) {
     return ROUTES.CACA_SOMA_RULES;
+  }
+
+  if (pathname.startsWith(`${ROUTES.CACA_SOMA_NOVO}/`)) {
+    return ROUTES.CACA_SOMA_NOVO;
   }
 
   return RETURN_ROUTE_MAP[pathname] ?? ROUTES.GAMES;
@@ -258,9 +272,9 @@ function App() {
 
   useEffect(() => {
     const isCrownChaseOnlineRoute = location.pathname.startsWith(ROUTES.CROWN_CHASE_MP_LOBBY) || location.pathname === ROUTES.CROWN_CHASE_TUTORIAL;
-    const isMathWarOnlineRoute = location.pathname.startsWith(ROUTES.MATH_WAR_MP_LOBBY);
+    const isMathWarOnlineRoute = location.pathname.startsWith(ROUTES.MATH_WAR_MP_LOBBY) || location.pathname === ROUTES.MATH_WAR_TUTORIAL;
     const isStopOnlineRoute = location.pathname.startsWith(ROUTES.STOP_MP_LOBBY);
-    const isSPTTTOnlineRoute = location.pathname.startsWith(ROUTES.SPTTT_MP_LOBBY);
+    const isSPTTTOnlineRoute = location.pathname.startsWith(ROUTES.SPTTT_MP_LOBBY) || location.pathname === ROUTES.SPTTT_TUTORIAL;
     const isCacaSomaOnlineRoute = location.pathname.startsWith(ROUTES.CACA_SOMA_MP_LOBBY);
     const isBombGameRoute = location.pathname.startsWith(ROUTES.BOMB_GAME_MP_LOBBY);
 
@@ -292,7 +306,7 @@ function App() {
   return (
     <main>
       <PageViewTracker />
-      {location.pathname !== ROUTES.CROWN_CHASE_TUTORIAL && <RotateDeviceOverlay />}
+      {location.pathname !== ROUTES.SPTTT_TUTORIAL && location.pathname !== ROUTES.CROWN_CHASE_TUTORIAL && location.pathname !== ROUTES.MATH_WAR_TUTORIAL && <RotateDeviceOverlay />}
       <ReturnButton />
       <HomeButton />
       <Routes>
@@ -316,16 +330,19 @@ function App() {
         <Route path={ROUTES.HOUSES_GAME} element={<HousesPage />} />
         <Route path={ROUTES.HOUSES_LEVELS} element={<HousesLevelsMenuPage />} />
         <Route path={ROUTES.TEST} element={<Teste />} />
+        <Route path={ROUTES.SPTTT_TUTORIAL} element={<SPTTTTutorialPage />} />
         <Route path={ROUTES.SPTTT_RULES} element={<SPTTT />} />
-        <Route path={ROUTES.SPTTT_GAME} element={<JogoSPTTT />} />
-        <Route path={ROUTES.SPTTT_AI} element={<SPTTTAIPage />} />
-        <Route path={ROUTES.SPTTT_MP_LOBBY} element={<SPTTTMultiplayerLobbyPage />} />
+        <Route path={ROUTES.SPTTT_GAME} element={<SPTTTTutorialGate><JogoSPTTT /></SPTTTTutorialGate>} />
+        <Route path={ROUTES.SPTTT_AI} element={<SPTTTTutorialGate><SPTTTAIPage /></SPTTTTutorialGate>} />
+        <Route path={ROUTES.SPTTT_MP_LOBBY} element={<SPTTTTutorialGate><SPTTTMultiplayerLobbyPage /></SPTTTTutorialGate>} />
         <Route path={ROUTES.SPTTT_MP_GAME} element={<SPTTTMultiplayerGamePage />} />
         <Route path={ROUTES.CACA_SOMA_GAME} element={<VersusModePage />} />
         <Route path={ROUTES.CACA_SOMA_MP_LOBBY} element={<CacaSomaMultiplayerLobbyPage />} />
         <Route path={ROUTES.CACA_SOMA_MP_GAME} element={<CacaSomaMultiplayerGamePage />} />
         <Route path={ROUTES.CACA_SOMA_LEVELS} element={<LevelSelectionPage />} />
         <Route path={ROUTES.CACA_SOMA_LEVEL_DYNAMIC} element={<LevelGamePage />} />
+        <Route path={ROUTES.CACA_SOMA_NOVO} element={<Suspense fallback={null}><CacaSomaNovoSelectPage /></Suspense>} />
+        <Route path={ROUTES.CACA_SOMA_NOVO_LEVEL} element={<Suspense fallback={null}><CacaSomaNovoGamePage /></Suspense>} />
         <Route path={ROUTES.BASE_GAME} element={<BaseGame />} />
         <Route path={ROUTES.DAMAS_RULES_BASE} element={<DamasRegras />} />
         <Route path={ROUTES.CROWN_CHASE_TUTORIAL} element={<CrownChaseTutorialPage />} />
@@ -338,10 +355,11 @@ function App() {
         <Route path={ROUTES.CLASS_TESTS} element={<CheckpointLauncher />} />
         <Route path={ROUTES.CLASS_1_OLD} element={<Dimensions />} />
         <Route path={ROUTES.CLASS_MENU} element={<ClassMenu />} />
+        <Route path={ROUTES.MATH_WAR_TUTORIAL} element={<MathWarTutorialPage />} />
         <Route path={ROUTES.MATH_WAR_RULES} element={<MathWarRegras />} />
-        <Route path={ROUTES.MATH_WAR_GAME} element={<MathWarPage />} />
-        <Route path={ROUTES.MATH_WAR_AI} element={<MathWarAIPage />} />
-        <Route path={ROUTES.MATH_WAR_MP_LOBBY} element={<MathWarMultiplayerLobbyPage />} />
+        <Route path={ROUTES.MATH_WAR_GAME} element={<MathWarTutorialGate><MathWarPage /></MathWarTutorialGate>} />
+        <Route path={ROUTES.MATH_WAR_AI} element={<MathWarTutorialGate><MathWarAIPage /></MathWarTutorialGate>} />
+        <Route path={ROUTES.MATH_WAR_MP_LOBBY} element={<MathWarTutorialGate><MathWarMultiplayerLobbyPage /></MathWarTutorialGate>} />
         <Route path={ROUTES.MATH_WAR_MP_GAME} element={<MathWarMultiplayerGamePage />} />
         <Route path={ROUTES.MANUAL} element={<Manual />} />
         <Route path={ROUTES.CLASSROOMS} element={<ClassroomsPage />} />

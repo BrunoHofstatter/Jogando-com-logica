@@ -1,6 +1,6 @@
 import type { StopMultiplayerRoom } from "./stopRoomTypes.ts";
 
-export function createStopRoomStore() {
+export function createStopRoomStore(onDelete?: (room: StopMultiplayerRoom) => void) {
   const rooms = new Map<string, StopMultiplayerRoom>();
 
   const getRooms = (): Map<string, StopMultiplayerRoom> => rooms;
@@ -26,6 +26,7 @@ export function createStopRoomStore() {
       clearTimeout(room.roundPhaseTimeout);
     }
 
+    onDelete?.(room);
     rooms.delete(code);
   };
 

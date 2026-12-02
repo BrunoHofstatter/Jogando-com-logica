@@ -51,6 +51,7 @@ export type AnalyticsEventName =
   | "local_progress_reset"
   | "multiplayer_disconnect"
   | "multiplayer_join_result"
+  | "multiplayer_room_create_result"
   | "page_view"
   | "select_content"
   | "tutorial_begin"

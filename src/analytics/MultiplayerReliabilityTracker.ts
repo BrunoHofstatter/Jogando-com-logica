@@ -31,8 +31,9 @@ const SERVER_JOIN_ERROR_CODES = new Set<MultiplayerJoinErrorCode>([
 
 export class MultiplayerReliabilityTracker {
   private pendingJoin: PendingJoin | null = null;
-  private pendingCreatedRoom: RoomContext | null = null;
+  private pendingCreatedRoom: PendingJoin | null = null;
   private activeRoom: RoomContext | null = null;
+  private confirmedRoom: RoomContext | null = null;
 
   constructor(
     private readonly sendJoinResult: JoinResultSender =
@@ -40,9 +41,11 @@ export class MultiplayerReliabilityTracker {
     private readonly sendDisconnect: DisconnectSender =
       analytics.multiplayerDisconnected,
     private readonly now: () => number = Date.now,
+    private readonly sendCreateResult: JoinResultSender = analytics.multiplayerRoomCreateResult,
   ) {}
 
   startJoin(gameId: GameId, joinType: MultiplayerJoinType): void {
+    this.confirmedRoom = null;
     this.pendingCreatedRoom = null;
     this.activeRoom = null;
     this.pendingJoin = {
@@ -53,9 +56,10 @@ export class MultiplayerReliabilityTracker {
   }
 
   startRoomCreation(gameId: GameId, joinType: MultiplayerJoinType): void {
+    this.confirmedRoom = null;
     this.pendingJoin = null;
     this.activeRoom = null;
-    this.pendingCreatedRoom = { gameId, joinType };
+    this.pendingCreatedRoom = { gameId, joinType, startedAt: this.now() };
   }
 
   roomCreated(): boolean {
@@ -63,13 +67,17 @@ export class MultiplayerReliabilityTracker {
       return false;
     }
 
-    this.activeRoom = this.pendingCreatedRoom;
+    this.activeRoom = { gameId: this.pendingCreatedRoom.gameId, joinType: this.pendingCreatedRoom.joinType };
+    this.confirmedRoom = this.activeRoom;
+    this.finishCreation(true);
     this.pendingCreatedRoom = null;
     return true;
   }
 
   joinSucceeded(): boolean {
     if (!this.pendingJoin) {
+      if (this.pendingCreatedRoom) return this.roomCreated();
+      this.activeRoom = this.confirmedRoom;
       return false;
     }
 
@@ -77,11 +85,12 @@ export class MultiplayerReliabilityTracker {
       gameId: this.pendingJoin.gameId,
       joinType: this.pendingJoin.joinType,
     };
+    this.confirmedRoom = this.activeRoom;
     return this.finishJoin(true);
   }
 
   failConnection(errorCode: "network_error" | "server_unavailable"): boolean {
-    return this.finishJoin(false, errorCode);
+    return this.finishCreation(false, errorCode) || this.finishJoin(false, errorCode);
   }
 
   failServer(rawErrorCode: string): boolean {
@@ -93,7 +102,7 @@ export class MultiplayerReliabilityTracker {
         return false;
       }
 
-      this.pendingCreatedRoom = null;
+      this.finishCreation(false, "server_error");
       return false;
     }
 
@@ -118,7 +127,8 @@ export class MultiplayerReliabilityTracker {
   }
 
   disconnected(socketReason: string, currentStatus: string): boolean {
-    const joinFailed = this.failConnection("network_error");
+    // A transport attempt can recover; only the connection controller finalizes a failure.
+    const joinFailed = false;
     const activeRoom = this.activeRoom;
     this.activeRoom = null;
 
@@ -138,6 +148,7 @@ export class MultiplayerReliabilityTracker {
   }
 
   reset(): void {
+    this.confirmedRoom = null;
     this.pendingJoin = null;
     this.pendingCreatedRoom = null;
     this.activeRoom = null;
@@ -161,6 +172,13 @@ export class MultiplayerReliabilityTracker {
       waitMs: Math.max(0, Math.round(this.now() - pendingJoin.startedAt)),
       errorCode: success ? undefined : errorCode,
     });
+  }
+
+  private finishCreation(success: boolean, errorCode?: MultiplayerJoinErrorCode): boolean {
+    const pending = this.pendingCreatedRoom;
+    if (!pending) return false;
+    this.pendingCreatedRoom = null;
+    return this.sendCreateResult({ gameId: pending.gameId, joinType: pending.joinType, success, waitMs: Math.max(0, Math.round(this.now() - pending.startedAt)), errorCode });
   }
 }
 

@@ -1,24 +1,33 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import styles from "../styles/Regras.module.css";
 import { ROUTES } from "../../routes";
+import MenuDialog from "../Components/MenuDialog";
+import { BOMB_LEVELS, formatBombDuration, getBombLevel } from "../Logic/levelCatalog";
+import { getSelectedBombLevel } from "../Logic/selectedLevel";
+import styles from "../styles/Menu.module.css";
 
-function RegrasPage() {
+export default function RegrasPage() {
   const navigate = useNavigate();
   const [showRules, setShowRules] = useState(false);
+  const level = getBombLevel(getSelectedBombLevel());
   return <div className={styles.regrasPage}>
-    <div className={styles.boxRegras}><div className={styles.gameTitle}>Bomb Game</div></div>
-    <div className={styles.botoes}>
-      <button className={styles.button} onClick={() => navigate(ROUTES.BOMB_GAME_MP_LOBBY)}><span>Jogar online</span></button>
-      <div className={styles["mode-select-rules"]}><div className={styles.levelsRow}><label><input type="radio" checked readOnly /> Nível 1: Números</label><button className={styles.levelsButton} onClick={() => navigate(ROUTES.BOMB_GAME_LEVELS)}>Níveis</button></div></div>
-      <div className={styles.bottomAuxButtons}><button className={styles.detailedRulesButton} onClick={() => setShowRules(true)}>Como jogar</button></div>
-      {showRules && <div className={styles.modalOverlay} onClick={() => setShowRules(false)}><div className={styles.modalContent} onClick={(event) => event.stopPropagation()}><button className={styles.closeButton} onClick={() => setShowRules(false)}>X</button><div className={styles.detailedRules}>
-        <h2>Como jogar</h2><p>Este é um jogo online para duas pessoas. Uma vê a bomba e interage com os desafios. A outra vê o manual e explica as pistas.</p>
-        <h3>Trabalhem em equipe</h3><p>Conversem em voz alta: nenhuma das duas telas mostra todas as informações necessárias.</p>
-        <h3>Corações e tempo</h3><p>A equipe começa o Nível 1 com três corações e três minutos. Uma resposta errada remove um coração. A partida termina se o tempo ou os corações acabarem.</p>
-        <h3>Envio automático</h3><p>No Código, a resposta é enviada após dois segundos sem digitar. Nos Operadores, a escolha é enviada após dois segundos. Abrir o seletor novamente pausa o envio até você escolher ou fechar o seletor.</p>
-      </div></div></div>}
-    </div>
+    <section className={styles.boxRegras}><h1 className={styles.gameTitle}>Bomb Game</h1><img className={styles.preview} src={`${import.meta.env.BASE_URL}bombGameCaseComicLandscape.webp`} alt="Uma bomba com desafios para resolver em dupla" /></section>
+    <section className={styles.botoes}>
+      <button className={styles.playButton} onClick={() => navigate(`${ROUTES.BOMB_GAME_MP_LOBBY}?level=${level.id}`)}>Jogar</button>
+      <button className={styles.levelsButton} onClick={() => navigate(ROUTES.BOMB_GAME_LEVELS)}>Nível {level.id} · {level.title} ≡</button>
+      <p>Jogo online para 2 amigos. Cada um usa seu aparelho.</p>
+      <div className={styles.bottomAuxButtons}><button onClick={() => setShowRules(true)}>Como jogar</button></div>
+    </section>
+    {showRules && <MenuDialog title="Como jogar" onClose={() => setShowRules(false)}>
+      <ol className={styles.steps}>
+        <li>📣 Chame um amigo: um cria a sala, o outro entra com o código.</li>
+        <li>💣 Um fica com a <strong>Bomba</strong>, o outro com o <strong>Manual</strong>.</li>
+        <li>💬 Ninguém vê tudo: conversem!</li>
+        <li>⏱ Desarmem todos os módulos antes do tempo acabar.</li>
+        <li>❤️ Errou? Vocês perdem um coração. Sem corações, a bomba explode.</li>
+      </ol>
+      <p>Escolham seus papéis e apertem <strong>Estou pronto!</strong> nos dois aparelhos para começar.</p>
+      <h3>Níveis</h3>{BOMB_LEVELS.map((item) => <article className={styles.infoRow} key={item.id}><h3>Nível {item.id} · {item.title} · {formatBombDuration(item.durationSeconds)}</h3><p><strong>Bomba:</strong> {item.bomb}</p><p><strong>Manual:</strong> {item.manual}</p></article>)}
+    </MenuDialog>}
   </div>;
 }
-export default RegrasPage;

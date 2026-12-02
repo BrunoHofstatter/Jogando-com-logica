@@ -119,6 +119,7 @@
 
 /* Layout for the full 3x3 ultimate board */
 .big-board {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(3, 1fr);
@@ -237,7 +238,7 @@
   box-shadow: 0 0.1vw 0 #0284c7;
 }
 
-.casa:disabled {
+.casa:disabled, .casa.unavailable {
   cursor: not-allowed;
   opacity: 1;
   /* Retain opacity in brutalism */
@@ -720,7 +721,7 @@
     box-shadow: 0 0.15vw 0 #0284c7;
   }
 
-  .casa:disabled {
+  .casa:disabled, .casa.unavailable {
     box-shadow: 0 0.15vw 0 #0284c7;
     transform: translateY(0.3vw);
   }
@@ -822,6 +823,22 @@
   width: min(60vw, 90dvh);
   height: min(60vw, 90dvh);
 }
+
+/* Only page chrome is removed: board and symbol geometry stay identical to play. */
+.jogo-SPTTT.practice {
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+}
+.practice .statWrap { display: none; }
+.practice .board-wrap { padding: 0; flex-grow: 0; }
+.practice [data-tutorial-destination] { outline: .5vw solid #f59e0b; outline-offset: .2vw; }
+.practice .casa[data-tutorial-target] { background: #fde68a; outline: .3vw solid #b45309; outline-offset: -.3vw; }
+.practice .casa:focus-visible { outline: .4vw solid #b45309; outline-offset: -.4vw; }
+@media (prefers-reduced-motion: reduce) {
+  .practice *, .practice *::before, .practice *::after { animation: none !important; transition: none !important; }
+}
 @media (orientation: portrait) {
   .onlineGame {
     flex-direction: column;
@@ -839,3 +856,8 @@
     height: min(95vw, 55dvh);
   }
 }
+
+.practiceSpawn { display: contents; }
+.practiceSpawn > *, .practiceWinner { animation: practiceAppear 300ms ease-out; }
+@keyframes practiceAppear { from { opacity: 0; scale: .7; } to { opacity: 1; scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .practiceSpawn > *, .practiceWinner { animation: none; } }

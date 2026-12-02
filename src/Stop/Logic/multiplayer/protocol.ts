@@ -1,3 +1,4 @@
+import type { ReliableServerEvents } from "../../../Shared/Multiplayer/protocol";
 import type {
   StopMultiplayerSettings,
   StopMultiplayerSettingsPatch,
@@ -34,11 +35,13 @@ export type MultiplayerErrorCode =
   | "server_error";
 
 export interface CreateRoomPayload {
+  requestId?: string;
   playerName: string;
   classroomCode?: ClassroomCode;
 }
 
 export interface JoinRoomPayload {
+  requestId?: string;
   code: StopRoomCode;
   playerName: string;
 }
@@ -151,7 +154,7 @@ export interface StopClientToServerEvents {
   list_open_rooms: (payload: ListOpenRoomsPayload) => void;
 }
 
-export interface StopServerToClientEvents {
+export interface StopServerToClientEvents extends ReliableServerEvents {
   room_created: (payload: RoomCreatedPayload) => void;
   room_joined: (payload: RoomJoinedPayload) => void;
   state_updated: (payload: StateUpdatedPayload) => void;

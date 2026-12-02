@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import type { SectionId } from "../Logic/level1";
+import type { BombSectionId as SectionId } from "../Logic/multiplayer/protocol";
 import styles from "../styles/BombCaseLayout.module.css";
 
 interface BombCaseLayoutProps {
@@ -64,7 +64,8 @@ export default function BombCaseLayout({
             className={wireClass(2, styles.yellowWire)}
             d="M100 50 H51 V68 H47"
           />
-          {sectionCount === 3 && <path className={wireClass(3, styles.blueWire)} d="M100 82 H94" />}
+          {sectionCount >= 3 && <path className={wireClass(3, styles.blueWire)} d="M100 82 H94" />}
+          {sectionCount === 4 && <path className={wireClass(4, styles.greenWire)} d="M100 94 H72 V90" />}
         </svg>
         <div className={`${styles.moduleGrid} ${moduleClassName}`}>{children}</div>
       </div>

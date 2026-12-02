@@ -1,3 +1,4 @@
+import { configureReliability, disposeRoom, playerChannel, safeHandlers } from "./reliability.ts";
 import type { Namespace, Socket } from "socket.io";
 
 import type {
@@ -45,13 +46,14 @@ type CrownChaseRoom = MultiplayerRoom<CrownChaseState> & {
   classroomCode: ClassroomCode | null;
 };
 
-const roomStore = createRoomStore<CrownChaseRoom>();
 
 export function registerRoomHandlers(
   io: CrownChaseNamespace,
   classroomStore: ClassroomStore,
   classroomMonitor: ClassroomMonitor,
+  disconnectGraceMs = 30_000,
 ): void {
+  const roomStore = createRoomStore<CrownChaseRoom>((room) => disposeRoom(io, room));
   classroomMonitor.registerProvider("crown_chase", (classroomCode) =>
     [...roomStore.getRooms().values()]
       .filter((room) => room.visibility === "classroom" && room.classroomCode === classroomCode)
@@ -65,9 +67,24 @@ export function registerRoomHandlers(
       })),
   );
 
+  configureReliability(io, (socket, connected) => {
+    const room = roomStore.findRoomBySocketId(playerChannel(socket));
+    if (!room) return false;
+    const player = getPlayerBySocketId(room, playerChannel(socket));
+    if (!player) return false;
+    player.connected = connected;
+    if (connected) {
+      socket.join(room.code);
+      socket.emit("room_joined", { code: room.code, seat: player.seat, state: room.state, players: serializePlayers(room) });
+    }
+    if (room.status !== "waiting") io.to(room.code).emit("room_ready", { code: room.code, state: room.state, players: serializePlayers(room) });
+    broadcastClassroomRooms(io, classroomMonitor, room.classroomCode);
+    return true;
+  }, () => { for (const code of roomStore.getRooms().keys()) roomStore.deleteRoom(code); }, disconnectGraceMs);
+
   io.on("connection", (socket) => {
-    socket.on("create_room", ({ playerName, classroomCode }) => {
-      leaveAnyExistingRoom(io, classroomMonitor, socket, "leave_room");
+    const on = safeHandlers(socket);
+    on("create_room", ({ playerName, classroomCode }) => {
 
       const normalizedName = normalizePlayerName(playerName);
       if (!normalizedName) {
@@ -86,9 +103,10 @@ export function registerRoomHandlers(
         return;
       }
 
+      leaveAnyExistingRoom(io, classroomMonitor, socket, "leave_room");
       const roomCode = generateRoomCode(new Set(roomStore.getRooms().keys()));
       const hostPlayer: RoomPlayer = {
-        socketId: socket.id,
+        socketId: playerChannel(socket),
         seat: CREATOR_SEAT,
         name: normalizedName,
         connected: true,
@@ -121,8 +139,7 @@ export function registerRoomHandlers(
       broadcastClassroomRooms(io, classroomMonitor, room.classroomCode);
     });
 
-    socket.on("join_room", ({ code, playerName }) => {
-      leaveAnyExistingRoom(io, classroomMonitor, socket, "leave_room");
+    on("join_room", ({ code, playerName }) => {
 
       const normalizedCode = code.trim().toUpperCase();
       const normalizedName = normalizePlayerName(playerName);
@@ -148,13 +165,14 @@ export function registerRoomHandlers(
         return;
       }
 
+      leaveAnyExistingRoom(io, classroomMonitor, socket, "leave_room");
       if (room.waitingTimeout) {
         clearTimeout(room.waitingTimeout);
         room.waitingTimeout = null;
       }
 
       room.players[JOINER_SEAT] = {
-        socketId: socket.id,
+        socketId: playerChannel(socket),
         seat: JOINER_SEAT,
         name: normalizedName,
         connected: true,
@@ -178,7 +196,7 @@ export function registerRoomHandlers(
       broadcastClassroomRooms(io, classroomMonitor, room.classroomCode);
     });
 
-    socket.on("create_classroom", (payload) => {
+    on("create_classroom", (payload) => {
       const requestId = payload?.requestId;
       try {
         socket.emit("classroom_created", {
@@ -194,13 +212,13 @@ export function registerRoomHandlers(
       }
     });
 
-    socket.on("list_managed_classrooms", ({ managementTokens }) => {
+    on("list_managed_classrooms", ({ managementTokens }) => {
       socket.emit("managed_classrooms", {
         classrooms: classroomStore.getManagedClassrooms(managementTokens),
       });
     });
 
-    socket.on("delete_classroom", ({ code, managementToken }) => {
+    on("delete_classroom", ({ code, managementToken }) => {
       const normalizedCode = normalizeClassroomCode(code);
       const classroom = normalizedCode
         ? classroomStore.getClassroom(normalizedCode)
@@ -215,7 +233,7 @@ export function registerRoomHandlers(
       socket.emit("classroom_deleted", { code: classroom.code });
     });
 
-    socket.on("watch_classroom", ({ code, managementToken }) => {
+    on("watch_classroom", ({ code, managementToken }) => {
       const normalizedCode = normalizeClassroomCode(code);
       const classroom = normalizedCode
         ? classroomStore.getClassroom(normalizedCode)
@@ -233,7 +251,7 @@ export function registerRoomHandlers(
       });
     });
 
-    socket.on("unwatch_classroom", ({ code, managementToken }) => {
+    on("unwatch_classroom", ({ code, managementToken }) => {
       const normalizedCode = normalizeClassroomCode(code);
       const classroom = normalizedCode
         ? classroomStore.getClassroom(normalizedCode)
@@ -244,7 +262,7 @@ export function registerRoomHandlers(
       }
     });
 
-    socket.on("join_classroom", ({ code }) => {
+    on("join_classroom", ({ code }) => {
       const normalizedCode = normalizeClassroomCode(code);
       const classroom = normalizedCode ? classroomStore.getClassroom(normalizedCode) : undefined;
       if (!normalizedCode || !classroom) {
@@ -260,14 +278,14 @@ export function registerRoomHandlers(
       });
     });
 
-    socket.on("leave_classroom", ({ code }) => {
+    on("leave_classroom", ({ code }) => {
       const normalizedCode = normalizeClassroomCode(code);
       if (normalizedCode) {
         socket.leave(getClassroomChannel(normalizedCode));
       }
     });
 
-    socket.on("list_open_rooms", ({ classroomCode }) => {
+    on("list_open_rooms", ({ classroomCode }) => {
       const normalizedCode = normalizeClassroomCode(classroomCode);
       const classroom = normalizedCode ? classroomStore.getClassroom(normalizedCode) : undefined;
       if (!normalizedCode || !classroom) {
@@ -281,14 +299,14 @@ export function registerRoomHandlers(
       });
     });
 
-    socket.on("submit_move", ({ code, intent }) => {
+    on("submit_move", ({ code, intent }) => {
       const room = roomStore.getRoom(code.trim().toUpperCase());
       if (!room) {
         emitError(socket, "room_not_found", "Sala não encontrada.");
         return;
       }
 
-      const player = getPlayerBySocketId(room, socket.id);
+      const player = getPlayerBySocketId(room, playerChannel(socket));
       if (!player) {
         emitError(socket, "unauthorized", "Você não pertence a esta sala.");
         return;
@@ -324,14 +342,14 @@ export function registerRoomHandlers(
       classroomMonitor.notifyClassroomChanged(room.classroomCode);
     });
 
-    socket.on("request_rematch", ({ code }) => {
+    on("request_rematch", ({ code }) => {
       const room = roomStore.getRoom(code.trim().toUpperCase());
       if (!room) {
         emitError(socket, "room_not_found", "Sala não encontrada.");
         return;
       }
 
-      const player = getPlayerBySocketId(room, socket.id);
+      const player = getPlayerBySocketId(room, playerChannel(socket));
       if (!player) {
         emitError(socket, "unauthorized", "Você não pertence a esta sala.");
         return;
@@ -374,25 +392,24 @@ export function registerRoomHandlers(
       classroomMonitor.notifyClassroomChanged(room.classroomCode);
     });
 
-    socket.on("leave_room", ({ code }) => {
+    on("leave_room", ({ code }) => {
       const room = roomStore.getRoom(code.trim().toUpperCase());
       if (!room) {
         return;
       }
 
-      handlePlayerExit(io, classroomMonitor, room, socket.id, "leave_room");
+      handlePlayerExit(io, classroomMonitor, room, playerChannel(socket), "leave_room");
     });
 
-    socket.on("disconnect", () => {
-      const room = roomStore.findRoomBySocketId(socket.id);
+    on("disconnect", () => {
+      const room = roomStore.findRoomBySocketId(playerChannel(socket));
       if (!room) {
         return;
       }
 
-      handlePlayerExit(io, classroomMonitor, room, socket.id, "disconnect");
+      handlePlayerExit(io, classroomMonitor, room, playerChannel(socket), "leave_room");
     });
   });
-}
 
 function handlePlayerExit(
   io: CrownChaseNamespace,
@@ -521,12 +538,12 @@ function leaveAnyExistingRoom(
   socket: CrownChaseSocket,
   reason: "leave_room",
 ): void {
-  const currentRoom = roomStore.findRoomBySocketId(socket.id);
+  const currentRoom = roomStore.findRoomBySocketId(playerChannel(socket));
   if (!currentRoom) {
     return;
   }
 
-  handlePlayerExit(io, classroomMonitor, currentRoom, socket.id, reason);
+  handlePlayerExit(io, classroomMonitor, currentRoom, playerChannel(socket), reason);
 }
 
 function getPlayerBySocketId(
@@ -597,4 +614,6 @@ function emitError(
   message: string,
 ): void {
   socket.emit("multiplayer_error", { code, message });
+}
+
 }

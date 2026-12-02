@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { io, type Socket } from "socket.io-client";
+import { type Socket } from "socket.io-client";
+import { createReliableSocket, sendRoomRequest, cancelConnection, isRecovering } from "../../Shared/Multiplayer/connection";
 
 import type {
   MultiplayerConnectionStatus,
@@ -112,6 +113,7 @@ function updateSnapshot(patch: Partial<MultiplayerSnapshot>): void {
     ...sharedSnapshot,
     ...patch,
   };
+  if (sharedSnapshot.roomCode && patch.connectionStatus !== "disconnected" && patch.connectionStatus !== "ended" && (isRecovering(socket) || socket?.connected === false)) sharedSnapshot.connectionStatus = "connecting";
   notifySubscribers();
 }
 
@@ -152,6 +154,7 @@ function ensureSocket(): Socket<
   const serverUrl = getServerUrl();
 
   if (!serverUrl) {
+    reliabilityTracker.failConnection("server_unavailable");
     updateSnapshot({
       connectionStatus: "disconnected",
       errorMessage: "O servidor online ainda não foi configurado.",
@@ -160,16 +163,14 @@ function ensureSocket(): Socket<
   }
 
   if (!socket) {
-    socket = io(getNamespaceUrl(serverUrl), {
-      autoConnect: false,
-      transports: ["websocket"],
+    socket = createReliableSocket(getNamespaceUrl(serverUrl), {
+      pending: () => updateSnapshot({ connectionStatus: "connecting", errorMessage: sharedSnapshot.roomCode ? "Reconectando à sala... Aguarde alguns instantes." : null }),
+      failed: (message) => { reliabilityTracker.failConnection("network_error"); updateSnapshot({ connectionStatus: "disconnected", errorMessage: message }); },
+      hasRoom: () => sharedSnapshot.roomCode !== null,
+      idle: () => updateSnapshot({ connectionStatus: "idle" }),
     });
 
     socket.on("connect", () => {
-      updateSnapshot({
-        connectionStatus: getConnectionStatusFromState(sharedSnapshot.state),
-        errorMessage: null,
-      });
       const classroom = getActiveClassroomSession();
       if (classroom) {
         socket?.emit("join_classroom", { code: classroom.code });
@@ -178,23 +179,9 @@ function ensureSocket(): Socket<
 
     socket.on("disconnect", (reason) => {
       reliabilityTracker.disconnected(reason, sharedSnapshot.connectionStatus);
-      updateSnapshot({
-        connectionStatus: sharedSnapshot.roomCode ? "disconnected" : "idle",
-      });
+
     });
 
-    socket.on("connect_error", (error) => {
-      reliabilityTracker.failConnection("network_error");
-      const message =
-        error.message === "Invalid namespace"
-          ? "O servidor online ainda não foi atualizado para o Stop Matemático."
-          : "Não foi possível conectar ao servidor online.";
-
-      updateSnapshot({
-        connectionStatus: "disconnected",
-        errorMessage: message,
-      });
-    });
 
     socket.on("room_created", (payload) => {
       reliabilityTracker.roomCreated();
@@ -219,6 +206,7 @@ function ensureSocket(): Socket<
     });
 
     socket.on("state_updated", (payload) => {
+      if (payload.code && sharedSnapshot.roomCode && payload.code !== sharedSnapshot.roomCode) return;
       updateSnapshot({
         roomCode: payload.code,
         state: payload.state,
@@ -228,6 +216,7 @@ function ensureSocket(): Socket<
     });
 
     socket.on("player_removed", (payload) => {
+      if (payload.code && sharedSnapshot.roomCode && payload.code !== sharedSnapshot.roomCode) return;
       updateSnapshot({
         roomCode: payload.code,
         playerId: null,
@@ -308,7 +297,7 @@ function ensureSocket(): Socket<
 }
 
 export function hasActiveStopMultiplayerSession(): boolean {
-  return sharedSnapshot.roomCode !== null;
+  return socket !== null || sharedSnapshot.roomCode !== null;
 }
 
 export function leaveStopMultiplayerRoom(
@@ -322,7 +311,7 @@ export function leaveStopMultiplayerRoom(
   }
 
   if (socket) {
-    socket.disconnect();
+    cancelConnection(socket);
     socket = null;
   }
 
@@ -349,9 +338,7 @@ export function useStopMultiplayer() {
     };
 
     subscribers.add(listener);
-    if (getActiveClassroomSession()) {
-      ensureSocket();
-    }
+    ensureSocket();
 
     return () => {
       subscribers.delete(listener);
@@ -382,7 +369,7 @@ export function useStopMultiplayer() {
     });
 
     const activeSocket = ensureSocket();
-    activeSocket?.emit("create_room", {
+    sendRoomRequest(activeSocket, "create_room", {
       playerName: normalizedName,
       classroomCode,
     });
@@ -426,13 +413,14 @@ export function useStopMultiplayer() {
       reliabilityTracker.failConnection("server_unavailable");
       return;
     }
-    activeSocket.emit("join_room", {
+    sendRoomRequest(activeSocket, "join_room", {
       code: normalizedCode,
       playerName: normalizedName,
     });
   };
 
   const updateRoomSettings = (settingsPatch: StopMultiplayerSettingsPatch) => {
+    if (!socket?.connected || sharedSnapshot.connectionStatus === "connecting" || sharedSnapshot.connectionStatus === "disconnected") return;
     if (!sharedSnapshot.roomCode) {
       return;
     }
@@ -445,6 +433,7 @@ export function useStopMultiplayer() {
   };
 
   const startMatch = () => {
+    if (!socket?.connected || sharedSnapshot.connectionStatus === "connecting" || sharedSnapshot.connectionStatus === "disconnected") return;
     if (!sharedSnapshot.roomCode) {
       return;
     }
@@ -456,6 +445,7 @@ export function useStopMultiplayer() {
   };
 
   const removePlayer = (playerId: string) => {
+    if (!socket?.connected || sharedSnapshot.connectionStatus === "connecting" || sharedSnapshot.connectionStatus === "disconnected") return;
     if (!sharedSnapshot.roomCode) {
       return;
     }
@@ -468,6 +458,7 @@ export function useStopMultiplayer() {
   };
 
   const submitAnswerSnapshot = (answers: string[]) => {
+    if (!socket?.connected || sharedSnapshot.connectionStatus === "connecting" || sharedSnapshot.connectionStatus === "disconnected") return;
     if (!sharedSnapshot.roomCode) {
       return;
     }
@@ -480,6 +471,7 @@ export function useStopMultiplayer() {
   };
 
   const pressStop = (answers: string[]) => {
+    if (!socket?.connected || sharedSnapshot.connectionStatus === "connecting" || sharedSnapshot.connectionStatus === "disconnected") return;
     if (!sharedSnapshot.roomCode) {
       return;
     }
@@ -492,6 +484,7 @@ export function useStopMultiplayer() {
   };
 
   const requestRematch = () => {
+    if (!socket?.connected || sharedSnapshot.connectionStatus === "connecting" || sharedSnapshot.connectionStatus === "disconnected") return;
     if (!sharedSnapshot.roomCode) {
       return;
     }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { io, type Socket } from "socket.io-client";
+import { type Socket } from "socket.io-client";
+import { createReliableSocket, sendRoomRequest, cancelConnection, isRecovering } from "../../Shared/Multiplayer/connection";
 
 import {
   clearActiveClassroomSession,
@@ -29,6 +30,7 @@ import type {
 export type BombConnectionStatus = "idle" | "connecting" | "waiting" | "room" | "playing" | "ended" | "disconnected";
 
 interface Snapshot {
+  hintsEnabled: boolean;
   levelId: BombLevelId;
   connectionStatus: BombConnectionStatus;
   roomCode: string | null;
@@ -44,6 +46,7 @@ interface Snapshot {
 }
 
 const DEFAULT_SNAPSHOT: Snapshot = {
+  hintsEnabled: true,
   levelId: 1,
   connectionStatus: "idle",
   roomCode: null,
@@ -69,6 +72,7 @@ const subscribers = new Set<(value: Snapshot) => void>();
 function updateSnapshot(patch: Partial<Snapshot>): void {
   if (patch.gameState?.serverNow !== undefined) bombServerClock.observe(patch.gameState.serverNow);
   sharedSnapshot = { ...sharedSnapshot, ...patch };
+  if (sharedSnapshot.roomCode && patch.connectionStatus !== "disconnected" && patch.connectionStatus !== "ended" && (isRecovering(socket) || socket?.connected === false)) sharedSnapshot.connectionStatus = "connecting";
   subscribers.forEach((listener) => listener(sharedSnapshot));
 }
 
@@ -80,12 +84,18 @@ function getServerUrl(): string | null {
 function ensureSocket(): typeof socket {
   const serverUrl = getServerUrl();
   if (!serverUrl) {
+    reliabilityTracker.failConnection("server_unavailable");
     updateSnapshot({ connectionStatus: "disconnected", errorMessage: "O servidor online ainda não foi configurado." });
     return null;
   }
   if (socket) return socket;
 
-  socket = io(`${serverUrl.replace(/\/$/, "")}/bomb-game`, { autoConnect: false, transports: ["websocket"] });
+    socket = createReliableSocket(`${serverUrl.replace(/\/$/, "")}/bomb-game`, {
+      pending: () => updateSnapshot({ connectionStatus: "connecting", errorMessage: sharedSnapshot.roomCode ? "Reconectando à sala... Aguarde alguns instantes." : null }),
+      failed: (message) => { reliabilityTracker.failConnection("network_error"); updateSnapshot({ connectionStatus: "disconnected", errorMessage: message }); },
+      hasRoom: () => sharedSnapshot.roomCode !== null,
+      idle: () => updateSnapshot({ connectionStatus: "idle" }),
+    });
   socket.on("connect", () => {
     const syncClock = () => {
       const activeSocket = socket;
@@ -97,7 +107,7 @@ function ensureSocket(): typeof socket {
     syncClock();
     if (clockInterval) clearInterval(clockInterval);
     clockInterval = setInterval(syncClock, 30_000);
-    updateSnapshot({ connectionStatus: sharedSnapshot.roomCode ? sharedSnapshot.connectionStatus : "idle", errorMessage: null });
+
     const classroom = getActiveClassroomSession();
     if (classroom) socket?.emit("join_classroom", { code: classroom.code });
   });
@@ -105,17 +115,14 @@ function ensureSocket(): typeof socket {
     reliabilityTracker.disconnected(reason, sharedSnapshot.connectionStatus);
     if (clockInterval) clearInterval(clockInterval);
     clockInterval = null;
-    if (sharedSnapshot.roomCode) socket?.io.reconnection(false);
-    updateSnapshot({ connectionStatus: sharedSnapshot.roomCode ? "disconnected" : "idle", orderingPending: false });
-  });
-  socket.on("connect_error", () => {
-    reliabilityTracker.failConnection("network_error");
-    updateSnapshot({ connectionStatus: "disconnected", errorMessage: "Não foi possível conectar ao servidor online." });
+
+    updateSnapshot({ orderingPending: false });
   });
 
   socket.on("room_created", (payload) => {
     reliabilityTracker.roomCreated();
     updateSnapshot({
+      hintsEnabled: payload.hintsEnabled,
       levelId: payload.levelId ?? 1,
       roomCode: payload.code,
       playerSeat: payload.seat,
@@ -129,6 +136,7 @@ function ensureSocket(): typeof socket {
   socket.on("room_joined", (payload) => {
     reliabilityTracker.joinSucceeded();
     updateSnapshot({
+      hintsEnabled: payload.hintsEnabled,
       levelId: payload.levelId ?? 1,
       roomCode: payload.code,
       playerSeat: payload.seat,
@@ -139,8 +147,9 @@ function ensureSocket(): typeof socket {
       opponentDisconnected: false,
     });
   });
-  socket.on("state_updated", ({ players, state, levelId }) => updateSnapshot({
+  socket.on("state_updated", ({ players, state, levelId, hintsEnabled }) => updateSnapshot({
     orderingPending: false,
+    hintsEnabled,
     levelId: levelId ?? 1,
     players,
     gameState: state,
@@ -189,7 +198,7 @@ export function useBombGameMultiplayer() {
     updateSnapshot({ playerName: savedName, classroomCode: classroom?.code ?? null });
     setSnapshot(sharedSnapshot);
     subscribers.add(setSnapshot);
-    if (classroom) ensureSocket();
+    ensureSocket();
     return () => { subscribers.delete(setSnapshot); };
   }, []);
 
@@ -202,7 +211,7 @@ export function useBombGameMultiplayer() {
     );
     setActivePlayerName(name);
     updateSnapshot({ playerName: name, roomCode: null, playerSeat: null, players: [], gameState: null, connectionStatus: "connecting", errorMessage: null, opponentDisconnected: false });
-    ensureSocket()?.emit("create_room", { playerName: name, hintsEnabled, classroomCode, levelId });
+    sendRoomRequest(ensureSocket(), "create_room", { playerName: name, hintsEnabled, classroomCode, levelId });
   };
 
   const joinRoom = (
@@ -222,7 +231,7 @@ export function useBombGameMultiplayer() {
       reliabilityTracker.failConnection("server_unavailable");
       return;
     }
-    activeSocket.emit("join_room", { code: normalizedCode, playerName: name });
+    sendRoomRequest(activeSocket, "join_room", { code: normalizedCode, playerName: name });
   };
 
   const joinClassroom = (code: string) => {
@@ -243,10 +252,10 @@ export function useBombGameMultiplayer() {
     joinRoom,
     joinClassroom,
     leaveClassroom,
-    setPreference: (preference: RolePreference) => { if (sharedSnapshot.roomCode) ensureSocket()?.emit("set_role_preference", { code: sharedSnapshot.roomCode, preference }); },
-    setReady: (ready: boolean) => { if (sharedSnapshot.roomCode) ensureSocket()?.emit("set_ready", { code: sharedSnapshot.roomCode, ready }); },
+    setPreference: (preference: RolePreference) => { if (sharedSnapshot.roomCode && socket?.connected && !["connecting", "disconnected"].includes(sharedSnapshot.connectionStatus)) socket.emit("set_role_preference", { code: sharedSnapshot.roomCode, preference }); },
+    setReady: (ready: boolean) => { if (sharedSnapshot.roomCode && socket?.connected && !["connecting", "disconnected"].includes(sharedSnapshot.connectionStatus)) socket.emit("set_ready", { code: sharedSnapshot.roomCode, ready }); },
     submit: (intent: BombGameIntent) => {
-      if (!sharedSnapshot.roomCode || !socket?.connected || sharedSnapshot.connectionStatus === "disconnected") return;
+      if (!sharedSnapshot.roomCode || !socket?.connected || ["connecting", "disconnected"].includes(sharedSnapshot.connectionStatus)) return;
       if (intent.type === "select_ordering_number") {
         const now = performance.now();
         const state = sharedSnapshot.gameState;
@@ -258,20 +267,20 @@ export function useBombGameMultiplayer() {
       }
       socket.emit("submit_action", { code: sharedSnapshot.roomCode, roundId: sharedSnapshot.gameState?.roundId, actionId: `${Date.now()}-${actionSequence += 1}`, intent });
     },
-    setReplayVote: (wantsReplay: boolean) => { if (sharedSnapshot.roomCode) ensureSocket()?.emit("set_replay_vote", { code: sharedSnapshot.roomCode, wantsReplay }); },
+    setReplayVote: (wantsReplay: boolean) => { if (sharedSnapshot.roomCode && socket?.connected && !["connecting", "disconnected"].includes(sharedSnapshot.connectionStatus)) socket.emit("set_replay_vote", { code: sharedSnapshot.roomCode, wantsReplay }); },
     clearError: () => updateSnapshot({ errorMessage: null }),
     leaveRoom: leaveBombGameRoom,
   };
 }
 
-export function hasActiveBombGameSession(): boolean { return Boolean(sharedSnapshot.roomCode); }
+export function hasActiveBombGameSession(): boolean { return socket !== null || Boolean(sharedSnapshot.roomCode); }
 
 export function leaveBombGameRoom(): void {
   bombServerClock.reset();
   lastOrderingClick = null;
   reliabilityTracker.reset();
   if (sharedSnapshot.roomCode) socket?.emit("leave_room", { code: sharedSnapshot.roomCode });
-  socket?.disconnect();
+  cancelConnection(socket);
   socket = null;
   updateSnapshot({ ...DEFAULT_SNAPSHOT, playerName: getActivePlayerName(), classroomCode: getActiveClassroomSession()?.code ?? null });
 }

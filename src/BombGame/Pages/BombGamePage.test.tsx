@@ -108,3 +108,53 @@ it("focuses the dialog, wraps Tab, handles Escape, and restores the trigger", ()
   expect(cancel).toHaveBeenCalledOnce();
   render(null); expect(document.activeElement).toBe(outside); outside.remove();
 });
+
+
+it("renders Language panels and explicitly confirms letters while guarding digits", async () => {
+ const { LanguageBombPanel, LanguageManualPanel } = await import("../Components/LanguageLevel");
+ const { createLanguageState } = await import("../Logic/language");
+ const level = { id: 2 as const, state: createLanguageState() };
+ const bomb = projectBombLevel(level, "bomb", shared);
+ const manual = projectBombLevel(level, "manual", shared);
+ if (bomb.levelId !== 2 || bomb.role !== "bomb" || manual.levelId !== 2 || manual.role !== "manual") throw new Error("Unexpected projection");
+ const submit = vi.fn();
+ render(<LanguageBombPanel state={bomb} seconds={240} submit={submit} disconnected={false} />);
+ expect(container.textContent).toContain("Mensagem secreta"); expect(container.textContent).toContain("Por extenso");
+ const input = container.querySelectorAll("input")[1]; const form = input.closest("form")!;
+ const enter = (value: string) => act(() => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(input,value); input.dispatchEvent(new Event("input",{bubbles:true})); });
+ enter("59"); act(() => form.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true})));
+ expect(submit).not.toHaveBeenCalled(); expect(container.textContent).toContain("Escreva com letras, não com números.");
+ enter("cinquenta e nove"); advance(5000); expect(submit).not.toHaveBeenCalled();
+ act(() => form.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true})));
+ expect(submit).toHaveBeenLastCalledWith({type:"language_submit_spelled",row:0,value:"cinquenta e nove"});
+ render(<LanguageBombPanel state={bomb} seconds={240} submit={submit} disconnected />);
+ expect([...container.querySelectorAll<HTMLInputElement | HTMLButtonElement>("input,button")].every(c => c.disabled)).toBe(true);
+ render(<LanguageManualPanel state={{...manual, mistake:{section:4,row:0,value:null},eventId:1}} />);
+ expect(container.textContent).toContain("27 + 32"); expect(container.textContent).toContain("Dica:");
+ render(<LanguageManualPanel state={{...manual,hintsEnabled:false,mistake:{section:4,row:0,value:null}}} />);
+ expect(container.textContent).not.toContain("Dica:");
+});
+
+
+it("confirms Language symbols, waits for icon acknowledgement, and clears only the mistaken text row", async () => {
+ const { LanguageBombPanel } = await import("../Components/LanguageLevel");
+ const { createLanguageState } = await import("../Logic/language");
+ const projected = projectBombLevel({ id: 2, state: createLanguageState() }, "bomb", shared);
+ if (projected.levelId !== 2 || projected.role !== "bomb") throw new Error("Unexpected projection");
+ const submit = vi.fn();
+ const draw = (state = projected) => render(<LanguageBombPanel state={state} seconds={240} submit={submit} disconnected={false} />);
+ const enter = (index: number, value: string) => act(() => {
+  const input = container.querySelectorAll("input")[index]; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input,value); input.dispatchEvent(new Event("input", {bubbles:true}));
+ });
+ draw(); enter(0,"4"); click(container.querySelector("form button")!);
+ expect(submit).toHaveBeenLastCalledWith({ type:"language_submit_symbol_answer", value:4 });
+ const heart = container.querySelector<HTMLButtonElement>('button[aria-label="Coração"]')!; click(heart);
+ expect(submit).toHaveBeenLastCalledWith({ type:"language_select_icon",icon:"heart",revision:0 });
+ expect(container.querySelector<HTMLButtonElement>('button[aria-label="X"]')!.disabled).toBe(true);
+ draw({...projected,iconRevision:1,iconProgress:["heart"],eventId:1});
+ expect(container.querySelector<HTMLButtonElement>('button[aria-label="X"]')!.disabled).toBe(false);
+ expect(container.querySelector<HTMLButtonElement>('button[aria-label="Coração"]')!.disabled).toBe(true);
+ enter(1,"cinquenta"); enter(2,"setenta e cinco");
+ draw({...projected,eventId:2,mistake:{section:4,row:0,value:"cinquenta"}});
+ expect(container.querySelectorAll("input")[1].value).toBe(""); expect(container.querySelectorAll("input")[2].value).toBe("setenta e cinco");
+});

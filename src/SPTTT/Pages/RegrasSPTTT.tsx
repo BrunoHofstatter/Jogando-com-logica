@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { useTutorialCompleted } from "../../Shared/Components/DynamicTutorial";
 import { useDifficultyLock } from "../../Shared/Hooks/useDifficultyLock";
 import { ROUTES } from "../../routes";
 import styles from "../Style/RegrasSPTTT.module.css";
@@ -14,7 +13,6 @@ function SPTTTRulesPage() {
   const [gameMode, setGameMode] = useState<GameMode>("ai");
   const [aiDifficulty, setAiDifficulty] = useState<1 | 2 | 3 | 4>(1);
   const [showDetailedRules, setShowDetailedRules] = useState(false);
-  const [, resetTutorial] = useTutorialCompleted("spttt_v1");
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const { isUnlocked, unlockAll, resetProgress } = useDifficultyLock("spttt");
 
@@ -35,16 +33,7 @@ function SPTTTRulesPage() {
     navigate(ROUTES.SPTTT_MP_LOBBY);
   };
 
-  const startTutorial = () => {
-    resetTutorial();
-
-    if (gameMode === "ai") {
-      navigate(ROUTES.SPTTT_AI, { state: { difficulty: aiDifficulty } });
-      return;
-    }
-
-    navigate(ROUTES.SPTTT_GAME);
-  };
+  const startTutorial = () => navigate(ROUTES.SPTTT_TUTORIAL);
 
   const toggleDifficulty = (event: React.MouseEvent) => {
     event.stopPropagation();
@@ -312,8 +301,7 @@ function SPTTTRulesPage() {
               <h3 className={styles.rulesTitle}>Tutorial e Progresso</h3>
               <p className={styles.rulesText}>
                 O botão <span className={styles.rulesStrong}>Tutorial</span>{" "}
-                apresenta as partes do tabuleiro e as regras principais durante
-                uma partida.
+                abre uma prática guiada para aprender as regras antes de jogar.
               </p>
               <p className={styles.rulesText}>
                 O botão{" "}

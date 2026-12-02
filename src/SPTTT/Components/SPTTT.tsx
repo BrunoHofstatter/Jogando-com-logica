@@ -11,8 +11,19 @@ import {
 import type { MoveIntent, SptttPlayer, SptttState } from "../Logic/v2";
 import { Piece } from "./Piece";
 import { WinnerOverlay } from "./WinnerBox";
+import { boardNames, cellNames } from "../Tutorial/lesson";
+
+interface PracticeAdapter {
+  onAttempt: (intent: MoveIntent) => void;
+  target: MoveIntent | null;
+  destination: number | null;
+  revision: number;
+  overlay?: ReactNode;
+  spawned?: MoveIntent | null;
+}
 
 interface SPTTTProps {
+  practice?: PracticeAdapter;
   roomControls?: ReactNode;
   mode?: "local" | "remote";
   gameState?: SptttState;
@@ -33,6 +44,7 @@ interface SPTTTProps {
 }
 
 export default function SPTTT({
+  practice,
   roomControls,
   mode = "local",
   gameState: externalGameState,
@@ -75,7 +87,7 @@ export default function SPTTT({
           : "Sua vez"
         : "Turno do jogador:");
   const interactionBlocked =
-    gameState.status === "ended" ||
+    gameState.status === "ended" || interactionLocked ||
     (mode === "remote"
       ? interactionLocked ||
         !playerMark ||
@@ -99,10 +111,10 @@ export default function SPTTT({
     setTapCell(null);
     setPreviewBoard(null);
     setHoveredCell(null);
-  }, [gameState.activeBoard, gameState.currentPlayer, gameState.turnCount]);
+  }, [gameState.activeBoard, gameState.currentPlayer, gameState.turnCount, practice?.revision]);
 
   useEffect(() => {
-    if (gameState.status !== "ended" || !gameState.winningLine) {
+    if (practice || gameState.status !== "ended" || !gameState.winningLine) {
       setHighlightedWinningLine(null);
       return;
     }
@@ -113,10 +125,10 @@ export default function SPTTT({
     }, 1000);
 
     return () => window.clearTimeout(timeoutId);
-  }, [gameState.status, gameState.winningLine, gameState.turnCount]);
+  }, [gameState.status, gameState.winningLine, gameState.turnCount, practice]);
 
   useEffect(() => {
-    if (gameState.status !== "ended" || gameState.winner === null) {
+    if (practice || gameState.status !== "ended" || gameState.winner === null) {
       setDisplayedWinner(null);
       return;
     }
@@ -126,7 +138,7 @@ export default function SPTTT({
     }, 2000);
 
     return () => window.clearTimeout(timeoutId);
-  }, [gameState.status, gameState.winner, gameState.turnCount]);
+  }, [gameState.status, gameState.winner, gameState.turnCount, practice]);
 
   useEffect(() => {
     if (gameState.turnCount === 0) {
@@ -137,7 +149,7 @@ export default function SPTTT({
 
   useEffect(() => {
     if (
-      !isAiMode ||
+      practice || !isAiMode ||
       hasAwardedUnlock ||
       gameState.status !== "ended" ||
       gameState.winner !== "X" ||
@@ -148,11 +160,11 @@ export default function SPTTT({
 
     onUnlockNext();
     setHasAwardedUnlock(true);
-  }, [gameState.status, gameState.winner, hasAwardedUnlock, isAiMode, onUnlockNext]);
+  }, [gameState.status, gameState.winner, hasAwardedUnlock, isAiMode, onUnlockNext, practice]);
 
   useEffect(() => {
     if (
-      !isAiMode ||
+      practice || !isAiMode ||
       mode !== "local" ||
       gameState.status !== "playing" ||
       gameState.currentPlayer !== "O"
@@ -180,7 +192,7 @@ export default function SPTTT({
     }, 800);
 
     return () => window.clearTimeout(timeoutId);
-  }, [difficulty, gameState, isAiMode, mode, onGameStateChange]);
+  }, [difficulty, gameState, isAiMode, mode, onGameStateChange, practice]);
 
   const updateGameState = (nextState: SptttState) => {
     if (onGameStateChange) {
@@ -192,6 +204,7 @@ export default function SPTTT({
   };
 
   const commitMove = (intent: MoveIntent) => {
+    if (practice) { practice.onAttempt(intent); return; }
     if (mode === "remote") {
       onMoveIntent?.(intent);
       return;
@@ -207,6 +220,9 @@ export default function SPTTT({
 
   const handleTouchStart = (boardIndex: number, cellIndex: number) => {
     const intent = { boardIndex, cellIndex };
+    if (practice && !interactionBlocked && !isMoveIntentValid(gameState, intent)) {
+      practice.onAttempt(intent); return;
+    }
     if (interactionBlocked || !isMoveIntentValid(gameState, intent)) {
       return;
     }
@@ -223,6 +239,7 @@ export default function SPTTT({
 
   const handleCellClick = (boardIndex: number, cellIndex: number) => {
     const intent = { boardIndex, cellIndex };
+    if (practice && !interactionBlocked) { practice.onAttempt(intent); return; }
     if (interactionBlocked || !isMoveIntentValid(gameState, intent)) {
       return;
     }
@@ -241,7 +258,7 @@ export default function SPTTT({
 
   return (
     <div
-      className={`${styles["jogo-SPTTT"]} ${roomControls ? styles.onlineGame : ""} ${displayedWinner ? styles["game-over"] : ""}`}
+      className={`${styles["jogo-SPTTT"]} ${practice ? styles.practice : ""} ${roomControls ? styles.onlineGame : ""} ${displayedWinner ? styles["game-over"] : ""}`}
     >
       <div className={styles.statWrap}>
         {roomControls}
@@ -278,12 +295,13 @@ export default function SPTTT({
               gameState.activeBoard !== null &&
               gameState.activeBoard === boardIndex;
             const isBoardFreelyPlayable =
-              gameState.status === "playing" && gameState.activeBoard === null;
+              gameState.status === "playing" && gameState.activeBoard === null && boardWinner === null;
 
             return (
               <div
                 key={boardIndex}
                 data-target={`smallboard-${boardIndex}`}
+                data-tutorial-destination={practice?.destination === boardIndex || undefined}
                 className={`${styles["small-board"]} ${
                   isBoardFreelyPlayable
                     ? styles.playableStatic
@@ -299,11 +317,11 @@ export default function SPTTT({
                 } ${
                   isPreviewBoard ? styles.previewNext : ""
                 } ${
-                  highlightedWinningLine?.includes(boardIndex) ? styles.winningBoard : ""
+                  (practice ? gameState.winningLine : highlightedWinningLine)?.includes(boardIndex) ? styles.winningBoard : ""
                 }`}
               >
                 {boardWinner && boardWinner !== "tie" && (
-                  <div className={styles["board-winner"]}>
+                  <div className={`${styles["board-winner"]} ${practice ? styles.practiceWinner : ""}`}>
                     <Piece player={boardWinner} />
                   </div>
                 )}
@@ -333,23 +351,29 @@ export default function SPTTT({
                       className={`${styles.casa} ${
                         isValid ? styles.playableCell : ""
                       } ${
+                        !isValid ? styles.unavailable : ""
+                      } ${
                         tapCell?.boardIndex === boardIndex &&
                         tapCell.cellIndex === cellIndex
                           ? styles.tappedCell
                           : ""
                       }`}
                       data-cell={`${boardIndex}-${cellIndex}`}
-                      onClick={() => {
-                        if (!isTouchDevice && !isDisabled) {
+                      data-tutorial-target={practice?.target?.boardIndex === boardIndex && practice.target.cellIndex === cellIndex || undefined}
+                      aria-label={`Tabuleiro ${boardNames[boardIndex]}, casa ${cellNames[cellIndex]}: ${cell ?? "vazia"}`}
+                      aria-disabled={isDisabled}
+                      tabIndex={practice && (interactionBlocked || !isValid) ? -1 : undefined}
+                      onClick={(event) => {
+                        if ((!isTouchDevice || event.detail === 0) && (practice ? !interactionBlocked : !isDisabled)) {
                           handleCellClick(boardIndex, cellIndex);
                         }
                       }}
                       onTouchStart={() => {
-                        if (!isDisabled) {
+                        if (practice ? !interactionBlocked : !isDisabled) {
                           handleTouchStart(boardIndex, cellIndex);
                         }
                       }}
-                      disabled={isDisabled}
+                      disabled={practice ? false : isDisabled}
                       onMouseEnter={() => {
                         if (isDisabled) {
                           return;
@@ -365,7 +389,7 @@ export default function SPTTT({
                         setPreviewBoard(null);
                       }}
                     >
-                      {cell && <Piece player={cell} />}
+                      {cell && (practice?.spawned?.boardIndex === boardIndex && practice.spawned.cellIndex === cellIndex ? <span className={styles.practiceSpawn} data-tutorial-spawned><Piece player={cell} /></span> : <Piece player={cell} />)}
                       {showHoverPreview && (
                         <div className={styles.previewPiece}>
                           <Piece player={gameState.currentPlayer} />
@@ -382,6 +406,7 @@ export default function SPTTT({
               </div>
             );
           })}
+          {practice?.overlay}
         </div>
       </div>
 

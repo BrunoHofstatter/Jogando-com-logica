@@ -22,6 +22,19 @@ function createTracker(nowValue = 1_000) {
 }
 
 describe("MultiplayerReliabilityTracker", () => {
+  it("measures room creation once, including recovery of a lost creation reply", () => {
+    let now = 1000;
+    const creation = vi.fn(() => true);
+    const tracker = new MultiplayerReliabilityTracker(vi.fn(() => true), vi.fn(() => true), () => now, creation);
+    tracker.startRoomCreation("caca_coroa", "private_code");
+    tracker.disconnected("transport close", "connecting");
+    expect(creation).not.toHaveBeenCalled();
+    now = 61_000;
+    tracker.joinSucceeded();
+    expect(creation).toHaveBeenCalledExactlyOnceWith({ gameId: "caca_coroa", joinType: "private_code", success: true, waitMs: 60_000, errorCode: undefined });
+    tracker.joinSucceeded();
+    expect(creation).toHaveBeenCalledOnce();
+  });
   it("reports one confirmed private-room join with elapsed wait time", () => {
     const { tracker, sendJoinResult, setNow } = createTracker();
 
@@ -125,11 +138,13 @@ describe("MultiplayerReliabilityTracker", () => {
     expect(sendDisconnect).not.toHaveBeenCalled();
   });
 
-  it("converts a connection loss during join into one failed join only", () => {
+  it("keeps a join pending across transport failures until its final result", () => {
     const { tracker, sendJoinResult, sendDisconnect } = createTracker();
 
     tracker.startJoin("stop_matematico", "private_code");
-    expect(tracker.disconnected("transport close", "connecting")).toBe(true);
+    expect(tracker.disconnected("transport close", "connecting")).toBe(false);
+    expect(sendJoinResult).not.toHaveBeenCalled();
+    tracker.failConnection("network_error");
 
     expect(sendJoinResult).toHaveBeenCalledWith({
       gameId: "stop_matematico",

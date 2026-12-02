@@ -1,3 +1,4 @@
+import { configureReliability, disposeRoom, playerChannel, safeHandlers, detachParticipant } from "./reliability.ts";
 import { randomUUID } from "node:crypto";
 
 import type { Namespace, Socket } from "socket.io";
@@ -48,15 +49,15 @@ type StopSocket = Socket<
   StopServerToClientEvents
 >;
 
-const roomStore = createStopRoomStore();
-let activeClassroomMonitor: ClassroomMonitor;
 
 export function registerStopRoomHandlers(
   io: StopNamespace,
   classroomStore: ClassroomStore,
   classroomMonitor: ClassroomMonitor,
+  disconnectGraceMs = 30_000,
 ): void {
-  activeClassroomMonitor = classroomMonitor;
+  const activeClassroomMonitor = classroomMonitor;
+  const roomStore = createStopRoomStore((room) => disposeRoom(io, room));
   classroomMonitor.registerProvider("stop", (classroomCode) =>
     [...roomStore.getRooms().values()]
       .filter((room) => room.visibility === "classroom" && room.classroomCode === classroomCode)
@@ -70,9 +71,22 @@ export function registerStopRoomHandlers(
       })),
   );
 
+  configureReliability(io, (socket, connected) => {
+    const room = roomStore.findRoomBySocketId(playerChannel(socket));
+    if (!room) return false;
+    const participant = getParticipantBySocketId(room, playerChannel(socket));
+    const player = room.state.players.find(p => p.id === participant?.playerId);
+    if (!player || !participant) return false;
+    player.connected = connected;
+    if (connected) { socket.join(room.code); socket.emit("room_joined", { code: room.code, playerId: participant.playerId, state: room.state }); }
+    emitStateUpdated(io, room);
+    broadcastClassroomRooms(io, room.classroomCode);
+    return true;
+  }, () => { for (const code of roomStore.getRooms().keys()) roomStore.deleteRoom(code); }, disconnectGraceMs);
+
   io.on("connection", (socket) => {
-    socket.on("create_room", ({ playerName, classroomCode }) => {
-      leaveAnyExistingRoom(io, socket);
+    const on = safeHandlers(socket);
+    on("create_room", ({ playerName, classroomCode }) => {
 
       const normalizedName = normalizePlayerName(playerName);
       if (!normalizedName) {
@@ -91,6 +105,7 @@ export function registerStopRoomHandlers(
         return;
       }
 
+      leaveAnyExistingRoom(io, socket);
       const roomCode = generateRoomCode(new Set(roomStore.getRooms().keys()));
       const playerId = randomUUID();
       const now = Date.now();
@@ -103,7 +118,7 @@ export function registerStopRoomHandlers(
         participants: [
           {
             playerId,
-            socketId: socket.id,
+            socketId: playerChannel(socket),
           },
         ],
         answerSnapshotsByPlayerId: {},
@@ -125,8 +140,7 @@ export function registerStopRoomHandlers(
       broadcastClassroomRooms(io, room.classroomCode);
     });
 
-    socket.on("join_room", ({ code, playerName }) => {
-      leaveAnyExistingRoom(io, socket);
+    on("join_room", ({ code, playerName }) => {
 
       const normalizedCode = code.trim().toUpperCase();
       const normalizedName = normalizePlayerName(playerName);
@@ -154,10 +168,11 @@ export function registerStopRoomHandlers(
         return;
       }
 
+      leaveAnyExistingRoom(io, socket);
       room.state = result.state;
       room.participants.push({
         playerId,
-        socketId: socket.id,
+        socketId: playerChannel(socket),
       });
       room.updatedAt = Date.now();
       scheduleLobbyExpiry(io, room);
@@ -172,14 +187,14 @@ export function registerStopRoomHandlers(
       broadcastClassroomRooms(io, room.classroomCode);
     });
 
-    socket.on("update_room_settings", ({ code, settingsPatch }) => {
+    on("update_room_settings", ({ code, settingsPatch }) => {
       const room = roomStore.getRoom(code.trim().toUpperCase());
       if (!room) {
         emitError(socket, "room_not_found", "Sala não encontrada.");
         return;
       }
 
-      const participant = getParticipantBySocketId(room, socket.id);
+      const participant = getParticipantBySocketId(room, playerChannel(socket));
       if (!participant) {
         emitError(socket, "unauthorized", "Você não pertence a esta sala.");
         return;
@@ -203,14 +218,14 @@ export function registerStopRoomHandlers(
       broadcastClassroomRooms(io, room.classroomCode);
     });
 
-    socket.on("start_match", ({ code }) => {
+    on("start_match", ({ code }) => {
       const room = roomStore.getRoom(code.trim().toUpperCase());
       if (!room) {
         emitError(socket, "room_not_found", "Sala não encontrada.");
         return;
       }
 
-      const participant = getParticipantBySocketId(room, socket.id);
+      const participant = getParticipantBySocketId(room, playerChannel(socket));
       if (!participant) {
         emitError(socket, "unauthorized", "Você não pertence a esta sala.");
         return;
@@ -240,7 +255,7 @@ export function registerStopRoomHandlers(
       broadcastClassroomRooms(io, room.classroomCode);
     });
 
-    socket.on("join_classroom", ({ code }) => {
+    on("join_classroom", ({ code }) => {
       const normalizedCode = normalizeClassroomCode(code);
       const classroom = normalizedCode
         ? classroomStore.getClassroom(normalizedCode)
@@ -258,14 +273,14 @@ export function registerStopRoomHandlers(
       });
     });
 
-    socket.on("leave_classroom", ({ code }) => {
+    on("leave_classroom", ({ code }) => {
       const normalizedCode = normalizeClassroomCode(code);
       if (normalizedCode) {
         socket.leave(getClassroomChannel(normalizedCode));
       }
     });
 
-    socket.on("list_open_rooms", ({ classroomCode }) => {
+    on("list_open_rooms", ({ classroomCode }) => {
       const normalizedCode = normalizeClassroomCode(classroomCode);
       const classroom = normalizedCode
         ? classroomStore.getClassroom(normalizedCode)
@@ -281,13 +296,13 @@ export function registerStopRoomHandlers(
       });
     });
 
-    socket.on("submit_answer_snapshot", ({ code, answers }) => {
+    on("submit_answer_snapshot", ({ code, answers }) => {
       const room = roomStore.getRoom(code.trim().toUpperCase());
       if (!room) {
         return;
       }
 
-      const participant = getParticipantBySocketId(room, socket.id);
+      const participant = getParticipantBySocketId(room, playerChannel(socket));
       if (!participant) {
         return;
       }
@@ -302,14 +317,14 @@ export function registerStopRoomHandlers(
       );
     });
 
-    socket.on("press_stop", ({ code, answers }) => {
+    on("press_stop", ({ code, answers }) => {
       const room = roomStore.getRoom(code.trim().toUpperCase());
       if (!room) {
         emitError(socket, "room_not_found", "Sala não encontrada.");
         return;
       }
 
-      const participant = getParticipantBySocketId(room, socket.id);
+      const participant = getParticipantBySocketId(room, playerChannel(socket));
       if (!participant) {
         emitError(socket, "unauthorized", "Você não pertence a esta sala.");
         return;
@@ -335,14 +350,14 @@ export function registerStopRoomHandlers(
       lockActiveRound(io, room, participant.playerId, Date.now());
     });
 
-    socket.on("request_rematch", ({ code }) => {
+    on("request_rematch", ({ code }) => {
       const room = roomStore.getRoom(code.trim().toUpperCase());
       if (!room) {
         emitError(socket, "room_not_found", "Sala não encontrada.");
         return;
       }
 
-      const participant = getParticipantBySocketId(room, socket.id);
+      const participant = getParticipantBySocketId(room, playerChannel(socket));
       if (!participant) {
         emitError(socket, "unauthorized", "Você não pertence a esta sala.");
         return;
@@ -373,14 +388,14 @@ export function registerStopRoomHandlers(
       scheduleRoundPhase(io, room);
     });
 
-    socket.on("remove_player", ({ code, playerId }) => {
+    on("remove_player", ({ code, playerId }) => {
       const room = roomStore.getRoom(code.trim().toUpperCase());
       if (!room) {
         emitError(socket, "room_not_found", "Sala não encontrada.");
         return;
       }
 
-      const hostParticipant = getParticipantBySocketId(room, socket.id);
+      const hostParticipant = getParticipantBySocketId(room, playerChannel(socket));
       const hostPlayer = hostParticipant
         ? room.state.players.find((player) => player.id === hostParticipant.playerId)
         : null;
@@ -418,7 +433,7 @@ export function registerStopRoomHandlers(
         code: room.code,
         message: "Você foi removido da sala pelo anfitrião.",
       });
-      io.sockets.get(targetParticipant.socketId)?.leave(room.code);
+      detachParticipant(io, targetParticipant.socketId, room.code);
 
       room.state = result.state;
       room.participants = room.participants.filter(
@@ -432,25 +447,24 @@ export function registerStopRoomHandlers(
       broadcastClassroomRooms(io, room.classroomCode);
     });
 
-    socket.on("leave_room", ({ code }) => {
+    on("leave_room", ({ code }) => {
       const room = roomStore.getRoom(code.trim().toUpperCase());
       if (!room) {
         return;
       }
 
-      handlePlayerExit(io, room, socket.id, "leave_room");
+      handlePlayerExit(io, room, playerChannel(socket), "leave_room");
     });
 
-    socket.on("disconnect", () => {
-      const room = roomStore.findRoomBySocketId(socket.id);
+    on("disconnect", () => {
+      const room = roomStore.findRoomBySocketId(playerChannel(socket));
       if (!room) {
         return;
       }
 
-      handlePlayerExit(io, room, socket.id, "disconnect");
+      handlePlayerExit(io, room, playerChannel(socket), "disconnect");
     });
   });
-}
 
 function handlePlayerExit(
   io: StopNamespace,
@@ -691,12 +705,12 @@ function leaveAnyExistingRoom(
   io: StopNamespace,
   socket: StopSocket,
 ): void {
-  const room = roomStore.findRoomBySocketId(socket.id);
+  const room = roomStore.findRoomBySocketId(playerChannel(socket));
   if (!room) {
     return;
   }
 
-  handlePlayerExit(io, room, socket.id, "leave_room");
+  handlePlayerExit(io, room, playerChannel(socket), "leave_room");
 }
 
 function getParticipantBySocketId(
@@ -810,4 +824,6 @@ function getErrorMessage(code: StopMultiplayerLogicErrorCode | MultiplayerErrorC
     default:
       return "Não foi possível concluir a ação.";
   }
+}
+
 }

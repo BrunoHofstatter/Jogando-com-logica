@@ -241,3 +241,31 @@
 @media (prefers-reduced-motion: reduce) {
   .mistakeSection, .wrongControl, .pendingControl, .codeTable .highlightedCalculation, .heartNotice { animation: none; }
 }
+
+/* Menu-only additions; active puzzle panels keep their existing layout. */
+.roleCard { width: 86vw; gap: 1vw; }
+.roleCard h1 { font-size: min(3.5vw, 6dvh); }
+.summaryChips { display: flex; flex-wrap: wrap; justify-content: center; gap: 1vw; font-size: min(1.5vw, 3dvh); }
+.summaryChips span { padding: .4vw .8vw .6vw; border: .2vw solid #090204; border-radius: 1vw; background: #641523; }
+.roleButtons button { flex-direction: column; gap: .7vw; min-height: 21dvh; padding: 1vw 1.2vw 1.4vw; }
+.roleButtons svg { width: 3vw; height: 3vw; }
+.roleButtons button span { font-size: min(1.5vw, 3dvh); line-height: 1.2; }
+.roleButtons button[aria-pressed="true"] { border-color: #ffc83d; }
+.roleReminder { font-size: min(2.5vw, 4dvh); text-align: center; }
+.countdownIcon { width: 6vw; height: 6vw; }
+@media (orientation: portrait) and (max-width: 650px) {
+  .rolePage { padding: min(3vw, 1.65dvh); align-items: start; }
+  .roleCard { width: 100%; gap: min(2.5vw, 1.375dvh); padding: min(4vw, 2.2dvh); }
+  .roleCard h1 { font-size: min(7vw, 3.85dvh); }
+  .summaryChips { gap: min(2vw, 1.1dvh); font-size: min(3.6vw, 1.98dvh); }
+  .summaryChips span { padding: min(1vw, .55dvh) min(2vw, 1.1dvh) min(1.5vw, .825dvh); border-width: min(.5vw, .275dvh); border-radius: min(2vw, 1.1dvh); }
+  .roleButtons { grid-template-columns: 1fr; gap: min(2.5vw, 1.375dvh); margin-top: min(7vw, 3.85dvh); }
+  .roleButtons button { display: grid; grid-template-columns: auto 1fr; gap: min(1.5vw, .825dvh); min-height: min(19vw, 10.45dvh); padding: min(2vw, 1.1dvh) min(3vw, 1.65dvh) min(3vw, 1.65dvh); }
+  .roleButtons svg { width: min(6vw, 3.3dvh); height: min(6vw, 3.3dvh); grid-row: span 2; }
+  .roleButtons button span { font-size: min(4vw, 2.2dvh); line-height: 1.2; }
+  .roleReminder { font-size: min(5vw, 2.75dvh); }
+  .countdownIcon { width: min(15vw, 8.25dvh); height: min(15vw, 8.25dvh); }
+  .playerCards article { font-size: min(4vw, 2.2dvh); }
+  .roleCard p { font-size: min(4vw, 2.2dvh); }
+  .readyButton { min-height: min(12vw, 6.6dvh); width: 100%; }
+}
