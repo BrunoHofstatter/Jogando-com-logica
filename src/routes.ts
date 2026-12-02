@@ -51,6 +51,9 @@ export const ROUTES = {
   CACA_SOMA_LEVELS: "/caca-soma/niveis",
   CACA_SOMA_LEVEL_DYNAMIC: "/caca-soma/niveis/:levelId",
   CACA_SOMA_LEVEL_BASE: "/caca-soma/niveis",
+  // Hidden rework prototype, reachable only by typing the URL
+  CACA_SOMA_NOVO: "/caca-soma/novo",
+  CACA_SOMA_NOVO_LEVEL: "/caca-soma/novo/:levelId",
 
   // Crown Chase
   CROWN_CHASE_TUTORIAL: "/caca-coroa/tutorial",

@@ -1,0 +1,98 @@
+.page {
+  font-family: "Cherry Bomb One", system-ui;
+  font-weight: 200;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  background-color: #efc9c9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2dvh;
+  padding: 8dvh 8vw 6dvh;
+  color: #fff;
+}
+.title {
+  margin: 0;
+  font-weight: 200;
+  font-size: 4.5vw;
+  line-height: 1;
+  -webkit-text-stroke: 0.25vw #7f0000;
+  text-shadow: 0 0.4vw 0 #5c0000;
+}
+.badge {
+  margin: 0;
+  font-size: 1.5vw;
+  padding: 0.3vw 1.4vw 0.5vw;
+  color: #7a5a00;
+  background: #ffcf40;
+  border: 0.2vw solid #b28900;
+  border-radius: 3vw;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 20vw);
+  gap: 2.5vw;
+  margin-top: 2dvh;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6vw;
+  padding: 1.2vw 1vw 1.4vw;
+  text-decoration: none;
+  color: #fff;
+  background-color: #da3e3e;
+  border: 0.35vw solid #7f0000;
+  border-radius: 2vw;
+  box-shadow: 0 0.8vw 0 #5c0000;
+  transition: all 0.1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.card:hover { background-color: #e45555; transform: translateY(-0.2vw); box-shadow: 0 1vw 0 #5c0000; }
+.card:active { transform: translateY(0.6vw); box-shadow: 0 0.2vw 0 #5c0000; }
+.card:focus-visible { outline: 0.3vw solid #fff; outline-offset: 0.3vw; }
+.cardName {
+  font-size: 4vw;
+  line-height: 1;
+  -webkit-text-stroke: 0.2vw #7f0000;
+  text-shadow: 0 0.3vw 0 #5c0000;
+}
+.cardInfo {
+  font-size: 1.2vw;
+  -webkit-text-stroke: 0.06vw #7f0000;
+}
+.stars { font-size: 2vw; color: #9c6a6a; letter-spacing: 0.2vw; }
+.stars [data-on] { color: #ffcf40; -webkit-text-stroke: 0.08vw #b28900; }
+
+@media (orientation: portrait) and (max-width: 650px) {
+  .page { gap: min(2.5vw, 1.4dvh); padding: min(18vw, 10dvh) 5vw 4dvh; }
+  .title {
+    font-size: min(11vw, 6dvh);
+    -webkit-text-stroke-width: min(0.6vw, 0.33dvh);
+    text-shadow: 0 min(1vw, 0.55dvh) 0 #5c0000;
+  }
+  .badge {
+    font-size: min(4vw, 2.2dvh);
+    padding: min(0.8vw, 0.45dvh) min(3.5vw, 1.9dvh) min(1.3vw, 0.7dvh);
+    border-width: min(0.5vw, 0.28dvh);
+    border-radius: min(6vw, 3.3dvh);
+  }
+  .grid { grid-template-columns: repeat(2, min(42vw, 23dvh)); gap: min(4vw, 2.2dvh); margin-top: min(2vw, 1.1dvh); }
+  .card {
+    gap: min(1.2vw, 0.65dvh);
+    padding: min(3vw, 1.6dvh) min(2vw, 1.1dvh) min(3.4vw, 1.9dvh);
+    border-width: min(0.8vw, 0.45dvh);
+    border-radius: min(4.5vw, 2.5dvh);
+    box-shadow: 0 min(1.6vw, 0.9dvh) 0 #5c0000;
+  }
+  .card:hover { transform: none; box-shadow: 0 min(1.6vw, 0.9dvh) 0 #5c0000; }
+  .card:active { transform: translateY(min(1.3vw, 0.7dvh)); box-shadow: 0 min(0.3vw, 0.2dvh) 0 #5c0000; }
+  .cardName {
+    font-size: min(10vw, 5.5dvh);
+    -webkit-text-stroke-width: min(0.5vw, 0.28dvh);
+    text-shadow: 0 min(0.8vw, 0.45dvh) 0 #5c0000;
+  }
+  .cardInfo { font-size: min(3.3vw, 1.8dvh); -webkit-text-stroke-width: min(0.15vw, 0.08dvh); }
+  .stars { font-size: min(5.5vw, 3dvh); letter-spacing: min(0.5vw, 0.28dvh); }
+  .stars [data-on] { -webkit-text-stroke-width: min(0.2vw, 0.11dvh); }
+}

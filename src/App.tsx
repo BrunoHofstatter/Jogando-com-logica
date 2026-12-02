@@ -25,7 +25,7 @@ import "./App.css";
 import BaseGame from "./AA_baseGame/Pages/baseGamePage";
 import RotateDeviceOverlay from "./Main/Components/RotateDeviceOverlay";
 import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { ArrowLeft } from "lucide-react";
 import DamasRegras from "./AA_baseGame/Pages/regrasPage";
 import CrownChasePage from "./CrownChase/Pages/baseGamePage";
@@ -36,6 +36,9 @@ import CrownChaseAIPage from "./CrownChase/Pages/aiGamePage";
 import CrownChaseMultiplayerGamePage from "./CrownChase/Pages/multiplayerGamePage";
 import CrownChaseMultiplayerLobbyPage from "./CrownChase/Pages/multiplayerLobbyPage";
 import CacaSomaRegras from "./Caca_soma/Pages/Regras_CacaSoma";
+// Hidden Caça Soma rework prototype; lazy so it stays out of the main bundle.
+const CacaSomaNovoSelectPage = lazy(() => import("./Caca_soma/Novo/NovoLevelSelectPage"));
+const CacaSomaNovoGamePage = lazy(() => import("./Caca_soma/Novo/NovoLevelGamePage"));
 import ClassMenu from "./RubiksClass/Classes/ClassMenu";
 import Dimensions from "./RubiksClass/Classes/oldClass1/old_class1.tsx";
 import CubeTestPage from "./RubiksClass/Classes/Class1_dimensions/CubeTestPage";
@@ -154,7 +157,8 @@ const RETURN_ROUTE_MAP: Record<string, string> = {
   [ROUTES.CACA_SOMA_GAME]: ROUTES.CACA_SOMA_RULES,
   [ROUTES.CACA_SOMA_MP_LOBBY]: ROUTES.CACA_SOMA_RULES,
   [ROUTES.CACA_SOMA_MP_GAME]: ROUTES.CACA_SOMA_MP_LOBBY,
-  [ROUTES.CACA_SOMA_LEVELS]: ROUTES.CACA_SOMA_RULES, 
+  [ROUTES.CACA_SOMA_LEVELS]: ROUTES.CACA_SOMA_RULES,
+  [ROUTES.CACA_SOMA_NOVO]: ROUTES.CACA_SOMA_RULES,
   [ROUTES.DAMAS_RULES_BASE]: ROUTES.GAMES,
   [ROUTES.BASE_GAME]: ROUTES.DAMAS_RULES_BASE,
   [ROUTES.CROWN_CHASE_RULES]: ROUTES.GAMES,
@@ -186,6 +190,10 @@ function getReturnRoute(pathname: string): string | null {
 
   if (pathname.startsWith(`${ROUTES.CACA_SOMA_LEVELS}/`)) {
     return ROUTES.CACA_SOMA_RULES;
+  }
+
+  if (pathname.startsWith(`${ROUTES.CACA_SOMA_NOVO}/`)) {
+    return ROUTES.CACA_SOMA_NOVO;
   }
 
   return RETURN_ROUTE_MAP[pathname] ?? ROUTES.GAMES;
@@ -333,6 +341,8 @@ function App() {
         <Route path={ROUTES.CACA_SOMA_MP_GAME} element={<CacaSomaMultiplayerGamePage />} />
         <Route path={ROUTES.CACA_SOMA_LEVELS} element={<LevelSelectionPage />} />
         <Route path={ROUTES.CACA_SOMA_LEVEL_DYNAMIC} element={<LevelGamePage />} />
+        <Route path={ROUTES.CACA_SOMA_NOVO} element={<Suspense fallback={null}><CacaSomaNovoSelectPage /></Suspense>} />
+        <Route path={ROUTES.CACA_SOMA_NOVO_LEVEL} element={<Suspense fallback={null}><CacaSomaNovoGamePage /></Suspense>} />
         <Route path={ROUTES.BASE_GAME} element={<BaseGame />} />
         <Route path={ROUTES.DAMAS_RULES_BASE} element={<DamasRegras />} />
         <Route path={ROUTES.CROWN_CHASE_TUTORIAL} element={<CrownChaseTutorialPage />} />

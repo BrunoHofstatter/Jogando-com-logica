@@ -26,6 +26,22 @@ They share the core idea of selecting numbers whose sum matches a Magic Number, 
 - Online points mode is the only online scoring mode currently implemented.
 - Online total-time mode remains a future idea.
 
+## Levels Rework Prototype (In Progress)
+
+A hidden rework of solo levels mode lives in `src/Caca_soma/Novo/`, at `/caca-soma/novo` (`ROUTES.CACA_SOMA_NOVO`). It is not linked from any menu and is lazy-loaded. The shipped levels mode above is untouched; versus and online are out of scope until the levels rework is settled.
+
+Agreed design (December 2026):
+
+- Each level authors an exact list of 10-25 tiles: positive integers, repeats allowed, always shown in ascending order. No fixed square boards.
+- Each round defines a target range or a target list. Targets are random among sums the remaining tiles can make; if the round's range/list became impossible, any achievable sum is used.
+- One board per level; correct answers consume their tiles permanently. Players choose freely how to reach each target.
+- A wrong answer keeps the same target and clears the selection.
+- A `Confirmar` button (also Enter) submits; it is disabled until the selection count is valid.
+- Speed remains part of the game: completion gives 1 star, time goals give 2-3 stars.
+- Prototype progress uses its own storage key (`cacasoma_novo_progress`); all prototype levels are unlocked. Nothing from the old 30-level structure or saved progress carries over.
+
+Current test levels: `A`, `B`, `C`, `CC`, `D`, `E` in `src/Caca_soma/Novo/levels.ts`, deliberately spread across difficulty for play-testing. Star times are provisional guesses.
+
 ## Core Game Idea
 
 The player selects board numbers whose sum matches the Magic Number.
