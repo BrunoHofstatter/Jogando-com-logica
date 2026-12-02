@@ -14,45 +14,66 @@ export interface NovoLevel {
   starTimes: { two: number; three: number }; // Seconds; provisional until play-tested
 }
 
-const range = (min: number, max: number): RoundTarget => ({ range: [min, max] });
 const list = (...values: number[]): RoundTarget => ({ list: values });
 
+// Pairs only. Each board is built around its targets so that most tiles you look at
+// have a partner on the board; levels grow in board size and number size.
 export const novoLevels: NovoLevel[] = [
   {
-    id: 'a', name: 'A', columns: 5, selection: 2,
-    numbers: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-    rounds: [range(4, 6), range(7, 10), range(8, 14), range(10, 15)],
-    starTimes: { two: 50, three: 35 },
+    // 8 small numbers; almost every tile pairs to 9 or 10.
+    id: '1', name: '1', columns: 4, selection: 2,
+    numbers: [2, 3, 4, 5, 5, 6, 7, 8],
+    rounds: [list(9, 10), list(9, 10), list(9, 10)],
+    starTimes: { two: 30, three: 20 },
   },
   {
-    id: 'b', name: 'B', columns: 4, selection: 2,
-    numbers: [4, 6, 7, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19, 21, 22, 23],
-    rounds: [list(20, 30), list(20, 30), list(30, 40), list(30, 40), list(30, 40)],
+    // A clean run from 2 to 11; first sums past 10.
+    id: '2', name: '2', columns: 5, selection: 2,
+    numbers: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    rounds: [list(12, 13), list(12, 13), list(12, 13), list(12, 13, 14)],
+    starTimes: { two: 40, three: 28 },
+  },
+  {
+    // Two runs, 4–9 and 11–16, that mirror each other around 20.
+    id: '3', name: '3', columns: 4, selection: 2,
+    numbers: [4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16],
+    rounds: [list(19, 20), list(20, 21), list(19, 20, 21), list(19, 20, 21)],
+    starTimes: { two: 48, three: 32 },
+  },
+  {
+    // Same board size, bigger numbers: pairs mirror each other around 50.
+    id: '4', name: '4', columns: 4, selection: 2,
+    numbers: [12, 14, 17, 19, 21, 23, 27, 29, 31, 33, 36, 38],
+    rounds: [list(48, 50), list(50, 52), list(48, 50, 52), list(48, 50, 52)],
+    starTimes: { two: 56, three: 38 },
+  },
+  {
+    // 16 tiles mirrored around 60, with two tiles that only pair for 58 or 62.
+    id: '5', name: '5', columns: 4, selection: 2,
+    numbers: [11, 14, 17, 19, 22, 24, 26, 28, 32, 34, 36, 38, 41, 43, 46, 49],
+    rounds: [list(58, 60), list(60, 62), list(58, 60, 62), list(59, 60, 61), list(58, 60, 62)],
     starTimes: { two: 75, three: 50 },
   },
   {
-    id: 'c', name: 'C', columns: 5, selection: 3,
-    numbers: [3, 5, 5, 7, 8, 9, 10, 12, 12, 14, 15, 16, 18, 20, 20, 22, 24, 25, 27, 30],
-    rounds: [range(30, 40), range(35, 45), range(40, 50), range(45, 55), range(50, 60)],
-    starTimes: { two: 110, three: 75 },
-  },
-  {
+    // Player-designed: targets chosen first, tiles picked to fit them.
     id: 'cc', name: 'CC', columns: 4, selection: 2,
     numbers: [5, 8, 12, 13, 14, 15, 15, 18, 19, 20, 20, 25, 30, 42, 43, 50],
     rounds: [list(23, 27), list(30, 40), list(42, 45), list(55, 57)],
     starTimes: { two: 70, three: 45 },
   },
   {
-    id: 'd', name: 'D', columns: 5, selection: '2-or-3',
-    numbers: [2, 3, 4, 5, 6, 7, 8, 9, 15, 18, 22, 26, 29, 33, 35, 38, 41, 44, 47, 50, 53, 56, 59, 62, 65],
-    rounds: [range(60, 75), range(65, 80), range(70, 85), range(75, 90), range(80, 95), range(85, 100)],
-    starTimes: { two: 130, three: 90 },
+    // Each row is a run of five: 1–5, 10–14, 20–24, 30–34. Targets say which rows pair up.
+    id: '6', name: '6', columns: 5, selection: 2,
+    numbers: [1, 2, 3, 4, 5, 10, 11, 12, 13, 14, 20, 21, 22, 23, 24, 30, 31, 32, 33, 34],
+    rounds: [list(25, 26), list(35, 36), list(35, 36), list(25, 26, 27), list(44, 45, 46), list(34, 35, 36)],
+    starTimes: { two: 85, three: 60 },
   },
   {
-    id: 'e', name: 'E', columns: 5, selection: '2-or-3',
-    numbers: [17, 19, 23, 23, 28, 31, 34, 36, 36, 39, 42, 45, 47, 48, 51, 53, 56, 58, 61, 64, 67, 69, 72, 74, 78],
-    rounds: [range(90, 110), range(100, 120), range(110, 130), range(120, 140), range(130, 150), range(100, 120)],
-    starTimes: { two: 160, three: 110 },
+    // 20 big numbers. Every tile pairs to 85, but some rounds ask for 80–90 instead.
+    id: '7', name: '7', columns: 5, selection: 2,
+    numbers: [14, 17, 21, 23, 26, 29, 31, 34, 37, 39, 46, 48, 51, 54, 56, 59, 62, 64, 68, 71],
+    rounds: [list(80, 82), list(84, 85, 86), list(85, 87), list(88, 90), list(84, 85, 86), list(80, 85, 90)],
+    starTimes: { two: 100, three: 70 },
   },
 ];
 

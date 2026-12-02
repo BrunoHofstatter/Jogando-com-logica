@@ -1,11 +1,35 @@
 import { describe, expect, it } from 'vitest';
 import { novoLevels } from './levels';
-import { acceptsCount, achievableSums, calculateNovoStars, chooseTarget, selectionCounts } from './logic';
+import { acceptsCount, achievableSums, calculateNovoStars, chooseTarget, fitsRound, selectionCounts } from './logic';
+
+// CC was designed by hand and accepted with a small chance of a fallback target.
+const FALLBACK_ALLOWED = new Set(['cc']);
+
+// True if some sequence of correct pair answers leaves a round with none of its targets possible.
+const canReachFallback = (numbers: number[], rounds: (typeof novoLevels)[number]['rounds']) => {
+  const seen = new Set<string>();
+  const walk = (remaining: number[], round: number): boolean => {
+    if (round === rounds.length) return false;
+    const key = `${round}|${remaining.join(',')}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    let fits = false;
+    for (let i = 0; i < remaining.length; i++) {
+      for (let j = i + 1; j < remaining.length; j++) {
+        if (!fitsRound(rounds[round], remaining[i] + remaining[j])) continue;
+        fits = true;
+        if (walk(remaining.filter((_, k) => k !== i && k !== j), round + 1)) return true;
+      }
+    }
+    return !fits;
+  };
+  return walk([...numbers], 0);
+};
 
 describe('authored levels', () => {
   it.each(novoLevels.map(level => [level.id, level] as const))('level %s follows the board rules', (_, level) => {
-    expect(level.numbers.length).toBeGreaterThanOrEqual(10);
-    expect(level.numbers.length).toBeLessThanOrEqual(25);
+    expect(level.numbers.length).toBeGreaterThanOrEqual(8);
+    expect(level.numbers.length).toBeLessThanOrEqual(20);
     level.numbers.forEach((value, index) => {
       expect(Number.isInteger(value) && value > 0).toBe(true);
       if (index > 0) expect(value).toBeGreaterThanOrEqual(level.numbers[index - 1]);
@@ -13,6 +37,13 @@ describe('authored levels', () => {
     // Even when every answer uses the most tiles allowed, the board never runs out.
     expect(level.rounds.length * Math.max(...selectionCounts(level.selection))).toBeLessThanOrEqual(level.numbers.length);
     expect(level.starTimes.three).toBeLessThan(level.starTimes.two);
+    // The last round still offers a choice: at least four tiles are left.
+    expect(level.numbers.length - 2 * (level.rounds.length - 1)).toBeGreaterThanOrEqual(4);
+  });
+
+  it.each(novoLevels.filter(level => level.selection === 2 && !FALLBACK_ALLOWED.has(level.id))
+    .map(level => [level.id, level] as const))('level %s never needs a fallback target, whatever pairs are chosen', (_, level) => {
+    expect(canReachFallback(level.numbers, level.rounds)).toBe(false);
   });
 
   it('has unique level ids', () => {

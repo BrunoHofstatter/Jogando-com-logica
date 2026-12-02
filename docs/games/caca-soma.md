@@ -32,15 +32,18 @@ A hidden rework of solo levels mode lives in `src/Caca_soma/Novo/`, at `/caca-so
 
 Agreed design (December 2026):
 
-- Each level authors an exact list of 10-25 tiles: positive integers, repeats allowed, always shown in ascending order. No fixed square boards.
+- Each level authors an exact list of 8-20 tiles: positive integers, repeats allowed, always shown in ascending order. No fixed square boards. The board size is fixed within a level and grows across levels (8, 10, 12, 16, 20).
 - Each round defines a target range or a target list. Targets are random among sums the remaining tiles can make; if the round's range/list became impossible, any achievable sum is used.
 - One board per level; correct answers consume their tiles permanently. Players choose freely how to reach each target.
 - A wrong answer keeps the same target and clears the selection.
 - A `Confirmar` button (also Enter) submits; it is disabled until the selection count is valid.
 - Speed remains part of the game: completion gives 1 star, time goals give 2-3 stars.
 - Prototype progress uses its own storage key (`cacasoma_novo_progress`); all prototype levels are unlocked. Nothing from the old 30-level structure or saved progress carries over.
+- Pairs only for now. Three-number answers were too complex when only a triple could reach the target; they may return later as an optional extra on late levels, where a pair always works.
+- Rounds use target lists of 2-4 close numbers. Boards are planned around their targets (targets first, then tiles), mostly by mirroring tiles around half the target, so that the tile a player looks at usually has its complement on the board. Play-testing showed that missing complements are the main source of difficulty on sparse boards.
+- Each level leaves at least 4 tiles for its last round so the final answer is still a choice.
 
-Current test levels: `A`, `B`, `C`, `CC`, `D`, `E` in `src/Caca_soma/Novo/levels.ts`, deliberately spread across difficulty for play-testing. Star times are provisional guesses.
+Current test levels, in order: `1`, `2`, `3`, `4`, `5`, `CC`, `6`, `7` in `src/Caca_soma/Novo/levels.ts`. `CC` was designed by the founder and accepts a small chance (about 4%) of a fallback target; the tests check every possible sequence of answers to confirm the other levels never need one. Level `6` tests a row-run board (1-5, 10-14, 20-24, 30-34). Star times are provisional guesses.
 
 ## Core Game Idea
 
