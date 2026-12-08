@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { novoLevels } from './levels';
-import { acceptsCount, achievableSums, calculateNovoStars, chooseTarget, fitsRound, selectionCounts } from './logic';
+import { getNextNovoLevel, novoLevels } from './levels';
+import { acceptsCount, achievableSums, calculateNovoStars, chooseTarget, fitsRound, rollBounds, selectionCounts } from './logic';
 
 // CC was designed by hand and accepted with a small chance of a fallback target.
 const FALLBACK_ALLOWED = new Set(['cc']);
@@ -50,6 +50,13 @@ describe('authored levels', () => {
     expect(new Set(novoLevels.map(level => level.id)).size).toBe(novoLevels.length);
   });
 
+  it('keeps "next level" inside the current levels or inside the examples', () => {
+    expect(getNextNovoLevel('n1')?.id).toBe('n2');
+    expect(getNextNovoLevel('x26f')).toBeUndefined();
+    expect(getNextNovoLevel('1')?.id).toBe('2');
+    expect(getNextNovoLevel(novoLevels[novoLevels.length - 1].id)).toBeUndefined();
+  });
+
   it('can always offer a first-round target from the authored range or list', () => {
     novoLevels.forEach(level => {
       expect(chooseTarget(level.rounds[0], level.numbers, level.selection)?.fallback).toBe(false);
@@ -73,14 +80,21 @@ describe('target selection', () => {
 
   it('picks only achievable targets inside a range or list', () => {
     const fromRange = chooseTarget({ range: [5, 6] }, [1, 2, 4, 8], 2, () => 0.99);
-    expect(fromRange).toEqual({ target: 6, fallback: false, rollFrom: [5, 6] });
+    expect(fromRange).toMatchObject({ target: 6, fallback: false });
     const fromList = chooseTarget({ list: [9, 100] }, [1, 2, 4, 8], 2, () => 0.99);
-    expect(fromList).toEqual({ target: 9, fallback: false, rollFrom: [9, 100] });
+    expect(fromList).toMatchObject({ target: 9, fallback: false });
   });
 
   it('falls back to any achievable target when the round cannot be met', () => {
     const choice = chooseTarget({ range: [50, 60] }, [1, 2, 4], 2, () => 0);
-    expect(choice).toEqual({ target: 3, fallback: true, rollFrom: [3, 6] });
+    expect(choice).toMatchObject({ target: 3, fallback: true });
+  });
+
+  it('rolls through every sum the board can make, never just the round targets', () => {
+    expect(chooseTarget({ list: [9, 10] }, [1, 2, 3, 4, 5, 6, 7, 8], 2, () => 0)?.rollFrom).toEqual([3, 15]);
+    // Too few sums for a lively roll: spin around the target instead.
+    expect(rollBounds([9, 10], 9)).toEqual([5, 13]);
+    expect(rollBounds([3, 4], 3)).toEqual([1, 9]);
   });
 
   it('reports no target when too few tiles remain', () => {

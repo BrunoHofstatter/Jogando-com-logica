@@ -34,10 +34,18 @@ export const chooseTarget = (round: RoundTarget, remaining: number[], rule: Sele
   const authored = sums.filter(sum => fitsRound(round, sum));
   const pool = authored.length ? authored : sums;
   const target = pool[Math.floor(random() * pool.length)];
-  const bounds: [number, number] = authored.length
-    ? 'range' in round ? round.range : [Math.min(...round.list), Math.max(...round.list)]
-    : [sums[0], sums[sums.length - 1]];
-  return { target, fallback: !authored.length, rollFrom: bounds };
+  return { target, fallback: !authored.length, rollFrom: rollBounds(sums, target) };
+};
+
+// The roll spins through everything the board can still make, not just the round's
+// few targets, so it never flickers between two numbers. Small boards get a wider spin.
+const MIN_ROLL_SPAN = 8;
+export const rollBounds = (sums: number[], target: number): [number, number] => {
+  const min = sums[0];
+  const max = sums[sums.length - 1];
+  if (max - min >= MIN_ROLL_SPAN) return [min, max];
+  const low = Math.max(1, target - MIN_ROLL_SPAN / 2);
+  return [low, low + MIN_ROLL_SPAN];
 };
 
 export const calculateNovoStars = (level: NovoLevel, completed: boolean, totalTime: number) => {
