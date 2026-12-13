@@ -13,6 +13,7 @@ import Teste from "./Main/Pages/Teste";
 // import ResultsPage from "./Caca_soma/Pages/ResultsPage";
 import "./App.css";
 import RotateDeviceOverlay from "./Main/Components/RotateDeviceOverlay";
+import RouteErrorBoundary from "./Main/Components/RouteErrorBoundary";
 import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { lazy, Suspense, useEffect } from "react";
 import { ArrowLeft } from "lucide-react";
@@ -313,6 +314,7 @@ function App() {
       {location.pathname !== ROUTES.SPTTT_TUTORIAL && location.pathname !== ROUTES.CROWN_CHASE_TUTORIAL && location.pathname !== ROUTES.MATH_WAR_TUTORIAL && <RotateDeviceOverlay />}
       <ReturnButton />
       <HomeButton />
+      <RouteErrorBoundary resetKey={location.pathname + location.search}>
       <Suspense fallback={null}>
       <Routes>
         <Route path="/" element={<Home />} />
@@ -375,6 +377,7 @@ function App() {
         <Route path={ROUTES.CLASS_3} element={<LessonEntry checkpoints={lessonCheckpoints.class3}><Class3TotalSquares /></LessonEntry>} />
       </Routes>
       </Suspense>
+      </RouteErrorBoundary>
     </main>
   );
 }
