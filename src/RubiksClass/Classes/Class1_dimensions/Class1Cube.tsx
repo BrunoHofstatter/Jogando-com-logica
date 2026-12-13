@@ -31,14 +31,21 @@ export function Class1Cube({ label = "Cubo. Arraste ou use as setas para girar."
         setFrame({ opacity: 0, travel: 0 });
         if (!demo || holding || practiced || disabled) return;
         let request = 0, previous = 0, elapsed = 0;
+        let shownTravel = Number.NaN, shownOpacity = Number.NaN;
         const start = { ...current.current };
         const cycle = CUE_DELAY_MS + 2 * (CUE_PASS_MS + CUE_GAP_MS);
         const tick = (now: number) => {
             if (previous && document.visibilityState === "visible") elapsed += Math.min(now - previous, 50);
             previous = now;
             const sample = rotationCueFrame(elapsed % cycle, reduced);
-            const value = { x: start.x, y: start.y - 24 * sample.travel };
-            current.current = value; setRotation(value); setFrame(sample);
+            // Most of each cycle is a still pause; skip renders (of every sticker) when nothing on screen changes.
+            const travelChanged = sample.travel !== shownTravel;
+            if (travelChanged) {
+                const value = { x: start.x, y: start.y - 24 * sample.travel };
+                current.current = value; setRotation(value);
+            }
+            if (travelChanged || sample.opacity !== shownOpacity) setFrame(sample);
+            shownTravel = sample.travel; shownOpacity = sample.opacity;
             request = requestAnimationFrame(tick);
         };
         request = requestAnimationFrame(tick);

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, type ReactNode } from "react";
+import { act, Profiler, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -135,6 +135,19 @@ it("loops the demonstration beyond two passes, ignores taps, stops on actual rot
     expect(container.textContent).not.toContain("Arraste o cubo para girar");
     expect(frames.size).toBe(0);
 }, 20_000); // ~450 rendered animation frames; exceeds the 5 s default under full-suite parallel load.
+it("does not re-render the cube while the demonstration is paused", () => {
+    let commits = 0;
+    render(<Profiler id="cube" onRender={() => { commits++; }}><Class1Cube size={3} cubeSize={22} demo /></Profiler>);
+    tick(16); // First frame applies the starting pose.
+    const settled = commits;
+    for (let time = 66; time <= 916; time += 50) tick(time); // Still inside the 1 s delay before the first pass.
+    expect(commits).toBe(settled);
+    for (let time = 966; time <= 1966; time += 50) tick(time); // The cue fades in, then the hand starts moving.
+    expect(commits).toBeGreaterThan(settled);
+    expect(container.textContent).toContain("Arraste o cubo para girar");
+    const hand = container.querySelector<HTMLElement>('[class*="dragCue"]')!;
+    expect(parseFloat(hand.style.transform.replace("translateX(", ""))).toBeLessThan(0);
+});
 it("suppresses matching clicks after dragging and allows keyboard selection", () => {
     const select = vi.fn();
     render(<Class1Cube size={3} onSelect={select} />);
