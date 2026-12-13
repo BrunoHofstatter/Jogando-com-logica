@@ -1,73 +1,24 @@
-import CheckpointLauncher from "./RubiksClass/Testing/CheckpointLauncher";
 import { LessonEntry } from "./RubiksClass/Testing/LessonEntry";
+// Rubik's lessons stay eager: their CSS modules share rules through cross-file `composes:`, which Vite
+// duplicates into each lazy chunk, so lazy-loading them makes equal-specificity overrides depend on visit order.
+import Class1Dimensions from "./RubiksClass/Classes/Class1_dimensions/Class1Dimensions";
+import Class2FaceArea from "./RubiksClass/Classes/Class2_faceArea/Class2FaceArea";
+import Class3TotalSquares from "./RubiksClass/Classes/Class3_totalSquares/Class3TotalSquares";
 import { lessonCheckpoints } from "./RubiksClass/Testing/registry";
-import StopPage from "./Stop/Pages/StopGamePage";
 import Home from "./Main/Pages/Home";
 import Jogos from "./Main/Pages/Jogos";
 import Sobre from "./Main/Pages/Sobre";
 import Contato from "./Main/Pages/Contato";
-import JogoStop from "./Stop/Pages/RegrasPage";
 import Teste from "./Main/Pages/Teste";
-import SPTTT from "./SPTTT/Pages/RegrasSPTTT";
-import SPTTTTutorialPage from "./SPTTT/Pages/tutorialPage";
-import SPTTTTutorialGate from "./SPTTT/Tutorial/TutorialGate";
-import JogoSPTTT from "./SPTTT/Pages/SPTTTpage";
-import SPTTTAIPage from "./SPTTT/Pages/aiGamePage";
-import SPTTTMultiplayerGamePage from "./SPTTT/Pages/multiplayerGamePage";
-import SPTTTMultiplayerLobbyPage from "./SPTTT/Pages/multiplayerLobbyPage";
-import VersusModePage from "./Caca_soma/Pages/VersusModePage";
-import LevelSelectionPage from "./Caca_soma/Pages/LevelSelectionPage";
-import LevelGamePage from "./Caca_soma/Pages/LevelGamePage";
-import CacaSomaMultiplayerLobbyPage from "./Caca_soma/Pages/multiplayerLobbyPage";
-import CacaSomaMultiplayerGamePage from "./Caca_soma/Pages/multiplayerGamePage";
 // import ResultsPage from "./Caca_soma/Pages/ResultsPage";
 import "./App.css";
-import BaseGame from "./AA_baseGame/Pages/baseGamePage";
 import RotateDeviceOverlay from "./Main/Components/RotateDeviceOverlay";
 import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { lazy, Suspense, useEffect } from "react";
 import { ArrowLeft } from "lucide-react";
-import DamasRegras from "./AA_baseGame/Pages/regrasPage";
-import CrownChasePage from "./CrownChase/Pages/baseGamePage";
-import CrownChaseTutorialPage from "./CrownChase/Pages/tutorialPage";
-import TutorialGate from "./CrownChase/Tutorial/TutorialGate";
-import CrownChaseRegras from "./CrownChase/Pages/regrasPage";
-import CrownChaseAIPage from "./CrownChase/Pages/aiGamePage";
-import CrownChaseMultiplayerGamePage from "./CrownChase/Pages/multiplayerGamePage";
-import CrownChaseMultiplayerLobbyPage from "./CrownChase/Pages/multiplayerLobbyPage";
-import CacaSomaRegras from "./Caca_soma/Pages/Regras_CacaSoma";
 // Hidden Caça Soma rework prototype; lazy so it stays out of the main bundle.
 const CacaSomaNovoSelectPage = lazy(() => import("./Caca_soma/Novo/NovoLevelSelectPage"));
 const CacaSomaNovoGamePage = lazy(() => import("./Caca_soma/Novo/NovoLevelGamePage"));
-import ClassMenu from "./RubiksClass/Classes/ClassMenu";
-import Dimensions from "./RubiksClass/Classes/oldClass1/old_class1.tsx";
-import CubeTestPage from "./RubiksClass/Classes/Class1_dimensions/CubeTestPage";
-import Class1Dimensions from "./RubiksClass/Classes/Class1_dimensions/Class1Dimensions";
-import Class2FaceArea from "./RubiksClass/Classes/Class2_faceArea/Class2FaceArea";
-import Class3TotalSquares from "./RubiksClass/Classes/Class3_totalSquares/Class3TotalSquares";
-import CalculationDemoPage from "./Shared/Calculation/CalculationDemoPage";
-import MathWarRegras from "./MathWar/Pages/regrasPage";
-import MathWarTutorialPage from "./MathWar/Pages/tutorialPage";
-import MathWarTutorialGate from "./MathWar/Tutorial/TutorialGate";
-import MathWarPage from "./MathWar/Pages/baseGamePage";
-import MathWarAIPage from "./MathWar/Pages/aiGamePage";
-import MathWarMultiplayerGamePage from "./MathWar/Pages/multiplayerGamePage";
-import MathWarMultiplayerLobbyPage from "./MathWar/Pages/multiplayerLobbyPage";
-import Manual from "./Main/Pages/manual";
-import ClassroomsPage from "./Main/Pages/classroomsPage";
-import LevelsMenuPage from "./Stop/Pages/LevelsMenuPage";
-import StopMultiplayerGamePage from "./Stop/Pages/multiplayerGamePage";
-import StopMultiplayerLobbyPage from "./Stop/Pages/multiplayerLobbyPage";
-import BombGameRulesPage from "./BombGame/Pages/RegrasPage";
-import BombGameLevelsMenuPage from "./BombGame/Pages/LevelsMenuPage";
-import BombGamePage from "./BombGame/Pages/BombGamePage";
-import BombGameMultiplayerLobbyPage from "./BombGame/Pages/multiplayerLobbyPage";
-import PuzzleWireRulesPage from "./PuzzleWire/Pages/RegrasPage";
-import PuzzleWireLevelsMenuPage from "./PuzzleWire/Pages/LevelsMenuPage";
-import PuzzleWirePage from "./PuzzleWire/Pages/PuzzleWirePage";
-import HousesRulesPage from "./Houses/Pages/RegrasPage";
-import HousesLevelsMenuPage from "./Houses/Pages/LevelsMenuPage";
-import HousesPage from "./Houses/Pages/HousesPage";
 import {
   hasActiveCacaSomaMultiplayerSession,
   leaveCacaSomaMultiplayerRoom,
@@ -94,6 +45,59 @@ import {
 } from "./BombGame/Hooks/useBombGameMultiplayer";
 import { ROUTES } from "./routes";
 import PageViewTracker from "./analytics/PageViewTracker";
+
+// Route pages load on demand to keep the initial bundle small; the shell above stays eager.
+const CheckpointLauncher = lazy(() => import("./RubiksClass/Testing/CheckpointLauncher"));
+const StopPage = lazy(() => import("./Stop/Pages/StopGamePage"));
+const JogoStop = lazy(() => import("./Stop/Pages/RegrasPage"));
+const SPTTT = lazy(() => import("./SPTTT/Pages/RegrasSPTTT"));
+const SPTTTTutorialPage = lazy(() => import("./SPTTT/Pages/tutorialPage"));
+const SPTTTTutorialGate = lazy(() => import("./SPTTT/Tutorial/TutorialGate"));
+const JogoSPTTT = lazy(() => import("./SPTTT/Pages/SPTTTpage"));
+const SPTTTAIPage = lazy(() => import("./SPTTT/Pages/aiGamePage"));
+const SPTTTMultiplayerGamePage = lazy(() => import("./SPTTT/Pages/multiplayerGamePage"));
+const SPTTTMultiplayerLobbyPage = lazy(() => import("./SPTTT/Pages/multiplayerLobbyPage"));
+const VersusModePage = lazy(() => import("./Caca_soma/Pages/VersusModePage"));
+const LevelSelectionPage = lazy(() => import("./Caca_soma/Pages/LevelSelectionPage"));
+const LevelGamePage = lazy(() => import("./Caca_soma/Pages/LevelGamePage"));
+const CacaSomaMultiplayerLobbyPage = lazy(() => import("./Caca_soma/Pages/multiplayerLobbyPage"));
+const CacaSomaMultiplayerGamePage = lazy(() => import("./Caca_soma/Pages/multiplayerGamePage"));
+const BaseGame = lazy(() => import("./AA_baseGame/Pages/baseGamePage"));
+const DamasRegras = lazy(() => import("./AA_baseGame/Pages/regrasPage"));
+const CrownChasePage = lazy(() => import("./CrownChase/Pages/baseGamePage"));
+const CrownChaseTutorialPage = lazy(() => import("./CrownChase/Pages/tutorialPage"));
+const TutorialGate = lazy(() => import("./CrownChase/Tutorial/TutorialGate"));
+const CrownChaseRegras = lazy(() => import("./CrownChase/Pages/regrasPage"));
+const CrownChaseAIPage = lazy(() => import("./CrownChase/Pages/aiGamePage"));
+const CrownChaseMultiplayerGamePage = lazy(() => import("./CrownChase/Pages/multiplayerGamePage"));
+const CrownChaseMultiplayerLobbyPage = lazy(() => import("./CrownChase/Pages/multiplayerLobbyPage"));
+const CacaSomaRegras = lazy(() => import("./Caca_soma/Pages/Regras_CacaSoma"));
+const ClassMenu = lazy(() => import("./RubiksClass/Classes/ClassMenu"));
+const Dimensions = lazy(() => import("./RubiksClass/Classes/oldClass1/old_class1.tsx"));
+const CubeTestPage = lazy(() => import("./RubiksClass/Classes/Class1_dimensions/CubeTestPage"));
+const CalculationDemoPage = lazy(() => import("./Shared/Calculation/CalculationDemoPage"));
+const MathWarRegras = lazy(() => import("./MathWar/Pages/regrasPage"));
+const MathWarTutorialPage = lazy(() => import("./MathWar/Pages/tutorialPage"));
+const MathWarTutorialGate = lazy(() => import("./MathWar/Tutorial/TutorialGate"));
+const MathWarPage = lazy(() => import("./MathWar/Pages/baseGamePage"));
+const MathWarAIPage = lazy(() => import("./MathWar/Pages/aiGamePage"));
+const MathWarMultiplayerGamePage = lazy(() => import("./MathWar/Pages/multiplayerGamePage"));
+const MathWarMultiplayerLobbyPage = lazy(() => import("./MathWar/Pages/multiplayerLobbyPage"));
+const Manual = lazy(() => import("./Main/Pages/manual"));
+const ClassroomsPage = lazy(() => import("./Main/Pages/classroomsPage"));
+const LevelsMenuPage = lazy(() => import("./Stop/Pages/LevelsMenuPage"));
+const StopMultiplayerGamePage = lazy(() => import("./Stop/Pages/multiplayerGamePage"));
+const StopMultiplayerLobbyPage = lazy(() => import("./Stop/Pages/multiplayerLobbyPage"));
+const BombGameRulesPage = lazy(() => import("./BombGame/Pages/RegrasPage"));
+const BombGameLevelsMenuPage = lazy(() => import("./BombGame/Pages/LevelsMenuPage"));
+const BombGamePage = lazy(() => import("./BombGame/Pages/BombGamePage"));
+const BombGameMultiplayerLobbyPage = lazy(() => import("./BombGame/Pages/multiplayerLobbyPage"));
+const PuzzleWireRulesPage = lazy(() => import("./PuzzleWire/Pages/RegrasPage"));
+const PuzzleWireLevelsMenuPage = lazy(() => import("./PuzzleWire/Pages/LevelsMenuPage"));
+const PuzzleWirePage = lazy(() => import("./PuzzleWire/Pages/PuzzleWirePage"));
+const HousesRulesPage = lazy(() => import("./Houses/Pages/RegrasPage"));
+const HousesLevelsMenuPage = lazy(() => import("./Houses/Pages/LevelsMenuPage"));
+const HousesPage = lazy(() => import("./Houses/Pages/HousesPage"));
 
 const HIDDEN_RETURN_ROUTES = new Set([
   ROUTES.HOME,
@@ -309,6 +313,7 @@ function App() {
       {location.pathname !== ROUTES.SPTTT_TUTORIAL && location.pathname !== ROUTES.CROWN_CHASE_TUTORIAL && location.pathname !== ROUTES.MATH_WAR_TUTORIAL && <RotateDeviceOverlay />}
       <ReturnButton />
       <HomeButton />
+      <Suspense fallback={null}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path={ROUTES.GAMES} element={<Jogos />} />
@@ -341,8 +346,8 @@ function App() {
         <Route path={ROUTES.CACA_SOMA_MP_GAME} element={<CacaSomaMultiplayerGamePage />} />
         <Route path={ROUTES.CACA_SOMA_LEVELS} element={<LevelSelectionPage />} />
         <Route path={ROUTES.CACA_SOMA_LEVEL_DYNAMIC} element={<LevelGamePage />} />
-        <Route path={ROUTES.CACA_SOMA_NOVO} element={<Suspense fallback={null}><CacaSomaNovoSelectPage /></Suspense>} />
-        <Route path={ROUTES.CACA_SOMA_NOVO_LEVEL} element={<Suspense fallback={null}><CacaSomaNovoGamePage /></Suspense>} />
+        <Route path={ROUTES.CACA_SOMA_NOVO} element={<CacaSomaNovoSelectPage />} />
+        <Route path={ROUTES.CACA_SOMA_NOVO_LEVEL} element={<CacaSomaNovoGamePage />} />
         <Route path={ROUTES.BASE_GAME} element={<BaseGame />} />
         <Route path={ROUTES.DAMAS_RULES_BASE} element={<DamasRegras />} />
         <Route path={ROUTES.CROWN_CHASE_TUTORIAL} element={<CrownChaseTutorialPage />} />
@@ -369,6 +374,7 @@ function App() {
         <Route path={ROUTES.CLASS_2} element={<LessonEntry checkpoints={lessonCheckpoints.class2}><Class2FaceArea /></LessonEntry>} />
         <Route path={ROUTES.CLASS_3} element={<LessonEntry checkpoints={lessonCheckpoints.class3}><Class3TotalSquares /></LessonEntry>} />
       </Routes>
+      </Suspense>
     </main>
   );
 }
