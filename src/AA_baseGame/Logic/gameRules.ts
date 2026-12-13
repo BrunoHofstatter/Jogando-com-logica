@@ -1,5 +1,5 @@
-import { GameConfig, GameRules, GameState, TurnAction, Position, Piece, WinResult } from './types';
-import { GameUtils, MovementPatterns } from './types';
+import { GameRules, GameState, TurnAction, Position, WinResult } from './types';
+import { GameUtils } from './types';
 
 export const gameRules: GameRules = {
   validateMove: (state: GameState, action: TurnAction): boolean => {
@@ -178,10 +178,10 @@ export const gameRules: GameRules = {
 
     return null;
   },
-  getActionsForPiece: function (state: GameState, position: Position): unknown {
+  getActionsForPiece: function (): unknown {
     throw new Error('Function not implemented.');
   },
-  shouldPromotePiece: function (state: GameState, piece: Piece, to: Position): unknown {
+  shouldPromotePiece: function (): unknown {
     throw new Error('Function not implemented.');
   }
 };

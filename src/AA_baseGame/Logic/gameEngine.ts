@@ -5,7 +5,6 @@ import {
   TurnAction,
   Position,
   Piece,
-  InitialPieceSetup,
   WinResult,
   GameEvent,
   GameEventHandler,
@@ -228,7 +227,6 @@ export class GameEngine {
     // Calculate middle position (the piece being jumped over)
     const midRow = action.from.row + Math.sign(action.to.row - action.from.row);
     const midCol = action.from.col + Math.sign(action.to.col - action.from.col);
-    const midPosition = { row: midRow, col: midCol };
 
     // Check if there's a piece to jump over
     const jumpedPiece = state.board[midRow][midCol];

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { GameState, Position, Piece, TurnAction, GameConfig, GameRules } from '../Logic/types';
+import { GameState, Position, TurnAction, GameConfig, GameRules } from '../Logic/types';
 import { GameEngine } from '../Logic/gameEngine';
 import PieceComponent from './piece';
 import styles from '../styles/board.module.css';
