@@ -134,7 +134,7 @@ it("loops the demonstration beyond two passes, ignores taps, stops on actual rot
     expect(rotate).toHaveBeenCalledTimes(1);
     expect(container.textContent).not.toContain("Arraste o cubo para girar");
     expect(frames.size).toBe(0);
-});
+}, 20_000); // ~450 rendered animation frames; exceeds the 5 s default under full-suite parallel load.
 it("suppresses matching clicks after dragging and allows keyboard selection", () => {
     const select = vi.fn();
     render(<Class1Cube size={3} onSelect={select} />);

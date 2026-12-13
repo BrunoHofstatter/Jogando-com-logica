@@ -1,0 +1,97 @@
+# Autonomous Maintenance & Cleanup Log
+
+On-demand guide and persistent state tracker for recurring, low-intervention performance, testing, and code-cleanup sessions (for example, when spending spare model quota across multiple threads).
+
+Read `AGENTS.md` first, then read this entire file before touching any code so you do not duplicate completed work, re-report already-flagged items, or modify off-limits areas.
+
+## Session workflow (time-boxed loop)
+
+1. **Check the clock:** Record the start time (`Get-Date` on Windows PowerShell) at the start of the session.
+2. **Pick one focused pass:** Choose the highest-priority unchecked item from **Up next / safe queue** below, or—once the queue is drained or if the user scoped you to another area—discover a concrete, measurable, low-risk improvement in `src/` or `multiplayer-server/src/` that is not already covered in **Completed passes** or **Do not touch**.
+3. **Lock behavior before refactoring:** Never refactor an untested module without adding behavior-locking tests for it first.
+4. **Verify:** Run all relevant checks and confirm they pass:
+   - `npm run test`
+   - `npm run lint`
+   - `npm run build`
+   - `npm --prefix multiplayer-server run check`
+5. **Cross-model review:** Before committing a pass, delegate a code review of the pass's `git diff` and changed files to a fresh **Gemini 4 Neon** subagent (`antigravity` / `gemini-4-neon`, `thought_level: "high"`), unless the user explicitly specifies another reviewer or asks to skip review. Ask the reviewer to check for:
+   - unintended behavior, UX, or visual regressions;
+   - React hook/effect, state, or multiplayer edge-case bugs;
+   - performance regressions;
+   - `AGENTS.md` violations (UTF-8 accents, `import.meta.env.BASE_URL`, fluid CSS, etc.);
+   - unnecessary cosmetic churn.
+6. **Fix & commit:** Address valid review findings yourself, re-run verification checks, update this file (check off or remove completed queue items, append to **Completed passes**, deduplicate any new findings in **Needs Bruno's approval**), and make **one clean commit** for the pass (unless the user asked not to commit).
+7. **Check budget between passes:** Check `Get-Date` only after a pass is cleanly finished and verified.
+   - If elapsed time is still under the user's soft time budget (default: 60 minutes if unspecified) **and** a meaningful, safe pass remains, start the next pass.
+   - If past the budget, or if only cosmetic/risky work remains, stop cleanly. Never leave the working tree broken or mid-refactor, and never invent cosmetic churn just to fill time.
+
+> **Running multiple threads in parallel:** If two threads run at the exact same time, they will not see each other's uncommitted updates to this file. For concurrent runs, the user should assign each thread a distinct module or queue item so edits do not collide.
+
+## Hard guardrails (do not auto-apply)
+
+- Do **not** change student-facing Brazilian Portuguese copy, game rules, difficulty/balance, timers, AI strength, or visual design.
+- Do **not** remove Bootstrap (`bootstrap.min.css`) or rewrite `px`/`rem` layout CSS without explicit user approval.
+- Do **not** delete legacy routes (`oldClass1`, `AA_baseGame`, etc.), root-level scripts, or apparently unused assets in `public/` without explicit user approval.
+- When code and documentation disagree, **do not pick a side**—record the discrepancy under **Needs Bruno's approval** and keep current behavior intact.
+- Do **not** push, deploy, or create extra Git worktrees unless the user explicitly asks.
+
+---
+
+## Up next / safe queue
+
+*(Editable list. Remove or mark items done once completed; add newly discovered safe, verifiable improvements here. Baseline audited 2026-12-13 at `20bb683`: frontend & server `tsc` pass; `vitest` 510/512 with 2 timeouts; `eslint` 60 errors / 7 warnings; main bundle ~913 KB JS / ~794 KB CSS.)*
+
+### Priority foundation (do in order first)
+
+- [ ] **Zero ESLint errors + fix conditional hook bug + verified dead code:** Fix the conditional `useEffect` after `return null` in `src/Caca_soma/componentes/GameButton.tsx:14-19` (add a regression test for `VersusModePage` ending a match); verify and remove dead legacy files `src/CrownChase/Logic/{gameEngine,gameRules,gameConfig,types}.ts`; clean remaining lint errors/warnings in `src/Stop/Logic/`, `src/AA_baseGame/Logic/`, and hook dependency warnings without altering behavior. Do not remove `oldClass1` routes.
+- [ ] **Route-level code splitting in `src/App.tsx`:** Convert game, lesson, tutorial, and secondary routes (~74 eager imports today) to `React.lazy()` + `Suspense`, keeping Home and shell chrome eager with a neutral fallback. Report before/after `vite build` JS and CSS chunk sizes.
+
+### High-value test coverage (any order, 1 pass per item)
+
+- [ ] **Stop Matemático unit tests (currently 0 tests across 26 files):** Cover `src/Stop/Logic/{stopRound,validationUtils,numberUtils,levelsConfig}.ts`, `src/Stop/Logic/multiplayer/{matchLogic,protocol}.ts`, and `multiplayer-server/src/stop/{stopAdapter,stopRoomStore}.ts` against `docs/games/stop.md`. Report doc-vs-code mismatches rather than changing behavior.
+- [ ] **Multiplayer server handler tests — Caça Coroa & shared room stores:** Follow `multiplayer-server/src/sockets/registerBombGameRoomHandlers.test.ts` to test `registerRoomHandlers.ts`, `rooms/{roomStore,codeSafety,roomCode}.ts`, and `classrooms/classroomStore.ts` (join/leave, invalid codes/names, full rooms, out-of-turn moves, 30 s reconnect window/expiry, classroom broadcasts).
+- [ ] **Multiplayer server handler tests — Guerra Matemática:** Test `multiplayer-server/src/sockets/registerMathWarRoomHandlers.ts` and `mathWar/mathWarAdapter.ts`.
+- [ ] **Multiplayer server handler tests — Super Jogo da Velha:** Test `multiplayer-server/src/sockets/registerSptttRoomHandlers.ts` and `spttt/sptttAdapter.ts`.
+- [ ] **Multiplayer server handler tests — Stop Matemático:** Test `multiplayer-server/src/sockets/registerStopRoomHandlers.ts` (including non-host exit keeping match alive).
+- [ ] **Multiplayer server handler tests — Caça Soma:** Test `multiplayer-server/src/sockets/registerCacaSomaRoomHandlers.ts` and `cacaSoma/cacaSomaAdapter.ts`.
+- [ ] **Seeded random-playout ("fuzz") & AI stress tests:** Add deterministic seeded Vitest suites (no new dependencies) for `src/{CrownChase,MathWar,SPTTT,Caca_soma}/Logic/v2/`, especially untested `src/MathWar/Logic/v2/ai.ts`. Assert termination, state validity/serializability, AI legal moves + latency budget, and local-vs-server parity.
+
+### Safe refactors & ongoing polish (after prerequisites)
+
+- [ ] **Skip idle per-frame renders in the Class 1 demo cube:** `src/RubiksClass/Classes/Class1_dimensions/Class1Cube.tsx:36-43` calls `setRotation`/`setFrame` with fresh objects on every animation frame, including the ~54% of each cycle where the cue is idle (opacity and travel unchanged); each new `scriptedRotation` also re-runs `RubiksCube`'s sync effect (`src/RubiksClass/Components/RubiksCube.tsx:282-299`), rendering every sticker twice per frame. Guard both updates when the values are unchanged. Must keep identical visuals and timings; lock with the existing `Class1Interactions.test.tsx` cases first. Doing this also makes the 20 s per-test timeouts from pass 1 removable. (Found by Gemini review of pass 1.)
+
+- [ ] **Deduplicate shared multiplayer socket helpers** *(prerequisite: all 5 handler test items above completed)*: Extract duplicated helpers (`normalizeClassroomCode`, `emitError`, `broadcastClassroomRooms`, `getOpenClassroomRooms`, `normalizePlayerName`, `leaveAnyExistingRoom`, `handlePlayerExit`, `getClassroomChannel`) across `multiplayer-server/src/sockets/register*Handlers.ts` while preserving per-game lifecycle differences.
+- [ ] **Pending approved Rubik's Class 3 fixes:** Check `repoSupport/recommended-changes.md` (`R3-3`, `R3-4`, remaining `R3-5`) and implement with tests if still pending.
+- [ ] **Docs-vs-code drift sync (small safe updates):** Update `AGENTS.md` directory tree/context table (`src/GameTemplate/`, `src/Caca_soma/Novo/`, `docs/tutorials/{math-war,spttt}.md`, `docs/plans/tutorials/caca-soma-outline.md`) and verify links across `docs/`.
+
+---
+
+## Completed passes
+
+*(Append-only log. Add one row per completed pass so future threads skip already-cleaned areas unless those files changed significantly afterward.)*
+
+| Date | Commit | Area / files touched | Summary & before/after metrics | Reviewer |
+|---|---|---|---|---|
+| *(baseline)* | `20bb683` | — | Baseline recorded 2026-12-13: 510/512 tests (2 timeouts), 60 ESLint errors / 7 warnings, ~913 KB main JS / ~794 KB CSS. | — |
+| 2026-12-13 | Pass 1 commit (*"Stabilize slow Rubik's Class interaction tests"*) | `Class1Interactions.test.tsx`, `Class3ReviewInteractions.test.tsx` | Both tests take ~2.2–2.5 s alone but ~5–6 s under full-suite parallel load. Gave the two frame-by-frame simulations an explicit 20 s per-test timeout; no timings or assertions changed. Tests 510/512 → 512/512, three consecutive full runs. Root-cause render waste queued separately. | Gemini 4 Neon (high): no bugs; suggested batching frame ticks, and found the component render waste now in the queue |
+
+---
+
+## Needs Bruno's approval
+
+*(Editable, deduplicated list of riskier, visual, or product-decision items discovered during maintenance. Do not auto-apply these; do not add duplicates if already listed.)*
+
+- **Bootstrap global CSS (`src/main.tsx:3`, ~794 KB built CSS):** Bootstrap utility classes appear unused, but its global reset affects margins/buttons/fonts across pages. Needs a read-only dependency audit + visual sign-off before removal.
+- **Image optimization & unused assets in `public/`:** Active heavy PNGs (`crown_chase_physicalBoard.png` 1.8 MB, `iconStop.png` 844 KB, `sptttLogo.png` 433 KB, `5x5.png` 427 KB, `mathwarBoard.png` 327 KB) could be converted to WebP/compressed; ~8 MB of apparently unused files (`imagemXadrez.png`, `crownChaseHero-concept.png`, `imagemCubo*.png`, `damasLogo.png`, `6x6.png`, `7x7.png`, `Logo png (2).png`, `vite.svg`, `imagem_damas.png`, `bombGameCase*.webp`) need Bruno's OK before removal.
+- **Legacy `oldClass1` route (`ROUTES.CLASS_1_OLD`, `src/RubiksClass/Classes/oldClass1/`, `RubiksMainPage.tsx`, `hintButton.tsx`):** Confirm whether to keep or retire.
+- **Root-level stray scripts & committed output images:** `fix_gameboard.js`, `remove_button.js`, `update_stop_css.js`, plus committed images under `artifacts/` and `output/`—confirm whether to delete or archive.
+- **Fixed CSS units (`px`/`rem`):** 304 occurrences across 79 CSS files (some acceptable like 1–3 px borders/shadows, others layout-affecting). Needs a classification report + per-game visual check before converting.
+- **Accessibility gaps:** ~31 `<img>` tags missing `alt`, ~19 clickable `div`/`span` elements in `Caca_soma` and `Stop`, sparse `aria-*` attributes in `Stop` and `Main`. Mechanical fixes can be queued once student-facing Portuguese label wording is approved.
+
+---
+
+## Do not touch / decided against
+
+*(Permanent list of areas or suggestions Bruno explicitly rejected or asked agents to leave alone. Never re-suggest or modify these.)*
+
+- *(none yet)*

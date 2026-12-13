@@ -113,7 +113,7 @@ it("finishes a ten-round pointer game once, shows remaining hearts, and replays 
     expect(analytics.startAttempt).toHaveBeenCalledTimes(1);
     click("Jogar"); expect(analytics.startAttempt).toHaveBeenCalledTimes(2);
     expect(container.querySelector('[aria-label="9 de 9 pontos de vida"]')).not.toBeNull();
-});
+}, 20_000); // Ten full simulated rounds; exceeds the 5 s default under full-suite parallel load.
 
 it("excludes hidden time from movement and resets the frame baseline on return", async () => {
     await startMain(); advance(1);
