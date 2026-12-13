@@ -11,6 +11,7 @@ Read the repository's `AGENTS.md`, then load only the guide needed for the assig
 | Update, create, or review documentation | [Documentation](documentation.md) | Documentation edits for update/create; findings in the chat for review; one documentation-log entry |
 | Review code, behavior, architecture, or consistency | [Review](review.md) | Numbered review report and actionable entries in recommended changes |
 | Understand existing behavior or investigate a future implementation | [Investigation](investigation.md) | Explanation in chat for understanding; numbered report for future implementation |
+| Run autonomous maintenance, testing, or cleanup passes | [Maintenance log](maintenance-log.md) | Verified per-pass commits, cross-model review, and updated maintenance-log entries |
 
 Infer the mode from the user's wording. Resolve approximate feature or document names by searching the repository. Ask only when ambiguity would materially change the work; do not require exact filenames or a formal task specification.
 
@@ -47,6 +48,7 @@ Treat each document according to its stated purpose and status. Product goals, a
 
 - [Documentation log](documentation-log.md): append one short entry per documentation task, including reviews with no edits.
 - [Recommended changes](recommended-changes.md): editable list of pending review recommendations and unresolved behavior questions; not a historical log.
+- [Maintenance log](maintenance-log.md): persistent queue, completed-passes log, guardrails, and approval inbox for recurring autonomous cleanup/performance sessions.
 - `reviews/review<N>.md`: one report per code review.
 - `investigations/investigation<N>.md`: one report per future-implementation investigation.
 
@@ -59,3 +61,4 @@ Each report series starts at 1 and increments independently: choose the highest 
 - Use Repo Support to review the recent Bomb Game navigation changes, including architecture and usability.
 - Use Repo Support to explain how classroom expiry works.
 - Use Repo Support to investigate adding reconnection to online games. Identify integration points and decisions we need to make.
+- Follow `repoSupport/maintenance-log.md` for roughly 60 minutes, using Gemini 4 Neon subagents to review each pass.
