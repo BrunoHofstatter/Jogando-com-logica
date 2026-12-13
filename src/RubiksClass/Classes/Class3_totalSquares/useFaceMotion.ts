@@ -104,14 +104,21 @@ export function useFaceMotion(config: Configuration, reducedMotion: boolean, cue
         setMode("demo");
         let previous = 0;
         let elapsed = 0;
+        let shownTravel = Number.NaN, shownOpacity = Number.NaN;
         const tick = (now: number) => {
             if (generation.current !== ticket) return;
             if (previous && document.visibilityState === "visible") elapsed += Math.min(now - previous, 50);
             previous = now;
             const sample = rotationCueFrame(elapsed, reducedMotion);
             if (sample.done) { setDismissedQuestion(questionKey); stop(); return; }
-            const next = { x: start.x + (cue === "vertical" ? 40 * sample.travel : 0), y: start.y - (cue === "horizontal" ? 24 * sample.travel : 0) };
-            current.current = next; setRotation(next); setCueFrame(sample);
+            // The cue pauses between passes; skip renders (of every sticker) when nothing on screen changes.
+            const travelChanged = sample.travel !== shownTravel;
+            if (travelChanged) {
+                const next = { x: start.x + (cue === "vertical" ? 40 * sample.travel : 0), y: start.y - (cue === "horizontal" ? 24 * sample.travel : 0) };
+                current.current = next; setRotation(next);
+            }
+            if (travelChanged || sample.opacity !== shownOpacity) setCueFrame(sample);
+            shownTravel = sample.travel; shownOpacity = sample.opacity;
             raf.current = requestAnimationFrame(tick);
         };
         raf.current = requestAnimationFrame(tick);
