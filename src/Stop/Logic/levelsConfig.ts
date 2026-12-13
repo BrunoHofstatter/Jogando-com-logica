@@ -1,4 +1,4 @@
-import { range, rangeWithSkip, stepRangeWithSkip } from "./numberUtils";
+import { range } from "./numberUtils";
 import { DualBoxConfig } from "./gameConfig";
 
 export interface StarCriteria {

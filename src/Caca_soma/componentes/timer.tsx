@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 interface prop {
   jogar: boolean;
@@ -7,23 +7,18 @@ interface prop {
   onTimeUpdate?: (tempo: number) => void; // Add callback for time updates
 }
 function Timer({ jogar, addTempo, soma, onTimeUpdate }: prop) {
-  const [tempo, setTempo] = useState(0); // tempo final armazenado
-  const [tempoAtual, setTempoAtual] = useState<number>(0); // tempo em tempo real
   const intervalRef = useRef<number | null>(null);
   const inicioRef = useRef<number | null>(null); // ref para guardar o início
 
   // Iniciar o timer
   const iniciar = () => {
     inicioRef.current = Date.now(); // guarda o início
-    setTempo(0);
-    setTempoAtual(0);
 
     if (intervalRef.current) clearInterval(intervalRef.current);
 
     intervalRef.current = window.setInterval(() => {
       if (inicioRef.current) {
         const currentTime = Date.now() - inicioRef.current;
-        setTempoAtual(currentTime);
         if (onTimeUpdate) {
           onTimeUpdate(currentTime / 1000); // Pass time in seconds
         }
@@ -35,7 +30,6 @@ function Timer({ jogar, addTempo, soma, onTimeUpdate }: prop) {
   const parar = () => {
     if (inicioRef.current) {
       const tempoPassado = Date.now() - inicioRef.current;
-      setTempo(tempoPassado);
       addTempo(tempoPassado / 1000, soma); // Pass soma value when calling addTempo
       inicioRef.current = null;
 

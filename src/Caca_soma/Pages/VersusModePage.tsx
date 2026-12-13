@@ -71,7 +71,6 @@ function Caca_soma() {
   const [pontu_1, setPontu_1] = useState(0);
   const [pontu_2, setPontu_2] = useState(0);
   const [gameOver, setGameOver] = useState(false);
-  const [winner, setWinner] = useState<string | null>(null);
   const [okayFunction, setOkayFunction] = useState<(() => void) | null>(null);
 
   const addPontu = (qual: boolean) => {
@@ -80,14 +79,12 @@ function Caca_soma() {
       setPontu_1(newScore);
       if (newScore >= 5) {
         setGameOver(true);
-        setWinner("Jogador 1");
       }
     } else {
       const newScore = pontu_2 + 1;
       setPontu_2(newScore);
       if (newScore >= 5) {
         setGameOver(true);
-        setWinner("Jogador 2");
       }
     }
   };
@@ -134,7 +131,6 @@ function Caca_soma() {
     setPontu_2(0);
     setQualRodada(0);
     setGameOver(false);
-    setWinner(null);
   };
 
   const onStartGame = () => {

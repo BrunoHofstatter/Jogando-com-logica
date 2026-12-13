@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, type CSSProperties } from "react";
 import defaultStyles from "../styles/design.module.css"; // CSS Modules
 import Timer from "./timer";
 
@@ -72,8 +72,8 @@ function Tabuleiro({
       }
 
       setBoard((prev) =>
-        prev.map((r, rIdx) =>
-          r.map((cell, cIdx) => (cell === 1 ? (wasCorrect ? 2 : 0) : cell))
+        prev.map((r) =>
+          r.map((cell) => (cell === 1 ? (wasCorrect ? 2 : 0) : cell))
         )
       );
 
@@ -167,9 +167,8 @@ function Tabuleiro({
         className={styles.board}
         style={{
           gridTemplateColumns: `repeat(${boardSize}, 1fr)`,
-          // @ts-ignore
           "--board-size": boardSize
-        }}
+        } as CSSProperties}
         onClick={(e) => e.stopPropagation()}
       >
         {board.map((row, rIdx) =>

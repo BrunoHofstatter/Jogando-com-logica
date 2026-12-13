@@ -3,7 +3,7 @@
  * Defines difficulty levels with their calculation configurations
  */
 
-import { range, stepRange, rangeWithSkip, stepRangeWithSkip } from "./numberUtils";
+import { range, rangeWithSkip } from "./numberUtils";
 
 /**
  * Configuration for dual-box calculations (two operations in sequence)

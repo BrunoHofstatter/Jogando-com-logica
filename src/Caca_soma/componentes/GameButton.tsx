@@ -10,28 +10,27 @@ interface GameButtonProps {
 }
 
 function GameButton({ clicar, jogar, gameOver, onStartGame, onSubmit }: GameButtonProps) {
-  // Don't show button if game is over (Jogar de novo handles that)
-  if (gameOver) {
-    return null;
-  }
-
   // Add keyboard event listener for Enter key when game is active and submit function exists
   useEffect(() => {
+    if (gameOver || !jogar || !onSubmit) return;
+
     const handleKeyPress = (event: KeyboardEvent) => {
-      if (event.key === 'Enter' && jogar && onSubmit) {
+      if (event.key === 'Enter') {
         event.preventDefault();
         onSubmit();
       }
     };
 
-    if (jogar && onSubmit) {
-      document.addEventListener('keydown', handleKeyPress);
-    }
-
+    document.addEventListener('keydown', handleKeyPress);
     return () => {
       document.removeEventListener('keydown', handleKeyPress);
     };
-  }, [jogar, onSubmit]);
+  }, [gameOver, jogar, onSubmit]);
+
+  // Don't show button if game is over (Jogar de novo handles that)
+  if (gameOver) {
+    return null;
+  }
 
   // Determine button text and action based on game state
   const getButtonProps = () => {

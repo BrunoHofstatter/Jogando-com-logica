@@ -3,7 +3,6 @@
  */
 
 import type { DifficultyKey } from "./gameConfig";
-import { difficulties } from "./gameConfig";
 
 /**
  * Shuffle two arrays together, maintaining correspondence between elements
@@ -40,17 +39,6 @@ export function formatTime(seconds: number): string {
       segundos !== 1 ? "s" : ""
     }`;
   }
-}
-
-/**
- * Check if two floating point numbers are close enough
- * @param a - First number
- * @param b - Second number
- * @param epsilon - Tolerance for comparison
- * @returns True if numbers are within epsilon of each other
- */
-function isClose(a: number, b: number, epsilon = 0.00001): boolean {
-  return Math.abs(a - b) < epsilon;
 }
 
 /**

@@ -3,7 +3,7 @@ interface prop {
   mudarRodada: () => void;
   clicar: boolean;
 }
-function Iniciar({ mudarClicar, clicar, mudarRodada }: prop) {
+function Iniciar({ mudarClicar, clicar }: prop) {
   return (
     <button
       onClick={() => {
