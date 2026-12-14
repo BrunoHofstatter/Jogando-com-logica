@@ -34,6 +34,7 @@ import { registerMathWarRoomHandlers } from "./sockets/registerMathWarRoomHandle
 import { registerStopRoomHandlers } from "./sockets/registerStopRoomHandlers.ts";
 import { registerSptttRoomHandlers } from "./sockets/registerSptttRoomHandlers.ts";
 import { registerBombGameRoomHandlers } from "./sockets/registerBombGameRoomHandlers.ts";
+import { getClassroomChannel } from "./sockets/sharedSocketHelpers.ts";
 import { createClassroomStore } from "./classrooms/classroomStore.ts";
 import {
   createClassroomMonitor,
@@ -147,8 +148,4 @@ function resolveAllowedOrigins(rawValue: string | undefined): string[] {
     .split(",")
     .map((origin) => origin.trim())
     .filter((origin) => origin.length > 0);
-}
-
-function getClassroomChannel(classroomCode: string): string {
-  return `classroom:${classroomCode}`;
 }

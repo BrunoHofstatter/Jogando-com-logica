@@ -1,4 +1,12 @@
 import { configureReliability, disposeRoom, playerChannel, safeHandlers } from "./reliability.ts";
+import {
+  broadcastClassroomRooms as broadcastClassroomOpenRooms,
+  emitError,
+  leaveAnyExistingRoom,
+  normalizeClassroomCode,
+  normalizePlayerName,
+  registerClassroomBrowserHandlers,
+} from "./sharedSocketHelpers.ts";
 import type { Namespace, Socket } from "socket.io";
 import { randomUUID } from "node:crypto";
 import { isBombPayload } from "./bombPayload.ts";
@@ -112,7 +120,7 @@ export function registerBombGameRoomHandlers(
     on("sync_time", (reply) => reply(Date.now()));
     on("create_room", ({ playerName, hintsEnabled = true, classroomCode, levelId = 1 }) => {
       if (!isBombLevelId(levelId)) return emitError(socket, "invalid_level", "Esse nível ainda não está disponível.");
-      const name = normalizeName(playerName);
+      const name = normalizePlayerName(playerName);
       if (!name) return emitError(socket, "invalid_name", "Digite um nome com pelo menos 2 letras.");
       const normalizedClassroomCode = classroomCode ? normalizeClassroomCode(classroomCode) : null;
       if (classroomCode && (!normalizedClassroomCode || !classroomStore.getClassroom(normalizedClassroomCode))) {
@@ -154,7 +162,7 @@ export function registerBombGameRoomHandlers(
 
     on("join_room", ({ code: rawCode, playerName }) => {
       const code = rawCode.trim().toUpperCase();
-      const name = normalizeName(playerName);
+      const name = normalizePlayerName(playerName);
       if (!name) return emitError(socket, "invalid_name", "Digite um nome com pelo menos 2 letras.");
       const room = rooms.get(code);
       if (!room) return emitError(socket, "room_not_found", "Sala não encontrada.");
@@ -169,24 +177,12 @@ export function registerBombGameRoomHandlers(
       broadcastClassroomRooms(io, room.classroomCode);
     });
 
-    on("join_classroom", ({ code }) => {
-      const normalizedCode = normalizeClassroomCode(code);
-      const classroom = normalizedCode ? classroomStore.getClassroom(normalizedCode) : undefined;
-      if (!normalizedCode || !classroom) return emitError(socket, "classroom_not_found", "Turma não encontrada.");
-      socket.join(classroomChannel(normalizedCode));
-      socket.emit("classroom_joined", { classroomCode: normalizedCode, expiresAt: classroom.expiresAt, openRooms: getOpenClassroomRooms(normalizedCode) });
-    });
-
-    on("leave_classroom", ({ code }) => {
-      const normalizedCode = normalizeClassroomCode(code);
-      if (normalizedCode) socket.leave(classroomChannel(normalizedCode));
-    });
-
-    on("list_open_rooms", ({ classroomCode }) => {
-      const normalizedCode = normalizeClassroomCode(classroomCode);
-      if (!normalizedCode || !classroomStore.getClassroom(normalizedCode)) return emitError(socket, "classroom_not_found", "Turma não encontrada.");
-      socket.join(classroomChannel(normalizedCode));
-      socket.emit("classroom_rooms_updated", { classroomCode: normalizedCode, openRooms: getOpenClassroomRooms(normalizedCode) });
+    registerClassroomBrowserHandlers({
+      on,
+      socket,
+      classroomStore,
+      getOpenClassroomRooms,
+      joinChannelOnList: true,
     });
 
     on("set_role_preference", ({ code, preference }) => {
@@ -348,22 +344,16 @@ function getOpenClassroomRooms(classroomCode: ClassroomCode): OpenRoomSummary[] 
 }
 
 function broadcastClassroomRooms(io: BombNamespace, classroomCode: ClassroomCode | null): void {
-  if (!classroomCode) return;
-  io.to(classroomChannel(classroomCode)).emit("classroom_rooms_updated", { classroomCode, openRooms: getOpenClassroomRooms(classroomCode) });
-  activeClassroomMonitor.notifyClassroomChanged(classroomCode);
+  broadcastClassroomOpenRooms(io, activeClassroomMonitor, classroomCode, getOpenClassroomRooms);
 }
 
 function roomPayload(room: Room, seat: PlayerSeat) { return { code: room.code, hintsEnabled: room.hintsEnabled, levelId: room.level.id, seat, players: playersFor(room), state: viewFor(room, seat) }; }
 function statePayload(room: Room, seat: PlayerSeat) { return { code: room.code, hintsEnabled: room.hintsEnabled, levelId: room.level.id, players: playersFor(room), state: viewFor(room, seat) }; }
 function playersFor(room: Room): RoomPlayerInfo[] { return room.players.filter((player): player is Player => Boolean(player)).map(({ seat, name, connected, preference, role, ready }) => ({ seat, name, connected, preference, role, ready })); }
 function createPlayer(socketId: string, seat: PlayerSeat, name: string): Player { return { socketId, seat, name, connected: true, preference: "either", role: null, ready: false }; }
-function normalizeName(value: string): string | null { const name = value.trim().slice(0, 20); return name.length >= 2 ? name : null; }
-function normalizeClassroomCode(value: string): ClassroomCode | null { const code = value.trim().toUpperCase(); return /^[A-HJ-KM-NP-Z]{4}$/.test(code) ? code : null; }
-function classroomChannel(code: ClassroomCode): string { return `classroom:${code}`; }
 function authorizedRoom(socket: BombSocket, rawCode: string) { const room = rooms.get(rawCode.trim().toUpperCase()); const player = room?.players.find((item) => item?.socketId === playerChannel(socket)); return room && player ? { room, player } : null; }
 function findBySocket(socketId: string) { for (const room of rooms.values()) { const player = room.players.find((item) => item?.socketId === socketId); if (player) return { room, player }; } return null; }
-function leaveExistingRoom(io: BombNamespace, socket: BombSocket): void { const found = findBySocket(playerChannel(socket)); if (found) closeRoom(io, found.room, "A sala foi encerrada."); }
+function leaveExistingRoom(io: BombNamespace, socket: BombSocket): void { leaveAnyExistingRoom((socketId) => findBySocket(socketId)?.room, socket, (room) => closeRoom(io, room, "A sala foi encerrada.")); }
 function closeRoom(io: BombNamespace, room: Room, message: string): void { if (!rooms.has(room.code)) return; [room.waitingTimeout, room.countdownTimeout, room.roundTimeout, room.replayTimeout, room.closeTimeout].forEach((timer) => { if (timer) clearTimeout(timer); }); io.to(room.code).emit("room_closed", { code: room.code, message }); disposeRoom(io, room); rooms.delete(room.code); broadcastClassroomRooms(io, room.classroomCode); }
-function emitError(socket: BombSocket, code: string, message: string): void { socket.emit("multiplayer_error", { code, message }); }
 
 }

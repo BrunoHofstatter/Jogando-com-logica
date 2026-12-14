@@ -1,4 +1,12 @@
 import { configureReliability, disposeRoom, playerChannel, safeHandlers, detachParticipant } from "./reliability.ts";
+import {
+  broadcastClassroomRooms as broadcastClassroomOpenRooms,
+  emitError,
+  leaveAnyExistingRoom as leaveExistingRoomInStore,
+  normalizeClassroomCode,
+  normalizePlayerName,
+  registerClassroomBrowserHandlers,
+} from "./sharedSocketHelpers.ts";
 import { randomUUID } from "node:crypto";
 
 import type { Namespace, Socket } from "socket.io";
@@ -255,45 +263,11 @@ export function registerStopRoomHandlers(
       broadcastClassroomRooms(io, room.classroomCode);
     });
 
-    on("join_classroom", ({ code }) => {
-      const normalizedCode = normalizeClassroomCode(code);
-      const classroom = normalizedCode
-        ? classroomStore.getClassroom(normalizedCode)
-        : undefined;
-      if (!normalizedCode || !classroom) {
-        emitError(socket, "classroom_not_found", "Turma não encontrada.");
-        return;
-      }
-
-      socket.join(getClassroomChannel(normalizedCode));
-      socket.emit("classroom_joined", {
-        classroomCode: normalizedCode,
-        expiresAt: classroom.expiresAt,
-        openRooms: getOpenClassroomRooms(normalizedCode),
-      });
-    });
-
-    on("leave_classroom", ({ code }) => {
-      const normalizedCode = normalizeClassroomCode(code);
-      if (normalizedCode) {
-        socket.leave(getClassroomChannel(normalizedCode));
-      }
-    });
-
-    on("list_open_rooms", ({ classroomCode }) => {
-      const normalizedCode = normalizeClassroomCode(classroomCode);
-      const classroom = normalizedCode
-        ? classroomStore.getClassroom(normalizedCode)
-        : undefined;
-      if (!normalizedCode || !classroom) {
-        emitError(socket, "classroom_not_found", "Turma não encontrada.");
-        return;
-      }
-
-      socket.emit("classroom_rooms_updated", {
-        classroomCode: normalizedCode,
-        openRooms: getOpenClassroomRooms(normalizedCode),
-      });
+    registerClassroomBrowserHandlers({
+      on,
+      socket,
+      classroomStore,
+      getOpenClassroomRooms,
     });
 
     on("submit_answer_snapshot", ({ code, answers }) => {
@@ -705,12 +679,9 @@ function leaveAnyExistingRoom(
   io: StopNamespace,
   socket: StopSocket,
 ): void {
-  const room = roomStore.findRoomBySocketId(playerChannel(socket));
-  if (!room) {
-    return;
-  }
-
-  handlePlayerExit(io, room, playerChannel(socket), "leave_room");
+  leaveExistingRoomInStore(roomStore.findRoomBySocketId, socket, (room, socketId) => {
+    handlePlayerExit(io, room, socketId, "leave_room");
+  });
 }
 
 function getParticipantBySocketId(
@@ -728,15 +699,6 @@ function emitStateUpdated(io: StopNamespace, room: StopMultiplayerRoom): void {
     state: room.state,
   });
   activeClassroomMonitor.notifyClassroomChanged(room.classroomCode);
-}
-
-function normalizeClassroomCode(code: string): ClassroomCode | null {
-  const normalizedCode = code.trim().toUpperCase();
-  return /^[A-HJ-KM-NP-Z]{4}$/.test(normalizedCode) ? normalizedCode : null;
-}
-
-function getClassroomChannel(classroomCode: ClassroomCode): string {
-  return `classroom:${classroomCode}`;
 }
 
 function getOpenClassroomRooms(classroomCode: ClassroomCode): StopOpenRoomSummary[] {
@@ -767,32 +729,11 @@ function broadcastClassroomRooms(
   io: StopNamespace,
   classroomCode: ClassroomCode | null,
 ): void {
-  if (!classroomCode) {
-    return;
-  }
-
-  io.to(getClassroomChannel(classroomCode)).emit("classroom_rooms_updated", {
-    classroomCode,
-    openRooms: getOpenClassroomRooms(classroomCode),
-  });
-  activeClassroomMonitor.notifyClassroomChanged(classroomCode);
-}
-
-function normalizePlayerName(playerName: string): string | null {
-  const normalizedName = playerName.trim().slice(0, 20);
-  return normalizedName.length >= 2 ? normalizedName : null;
+  broadcastClassroomOpenRooms(io, activeClassroomMonitor, classroomCode, getOpenClassroomRooms);
 }
 
 function areAllAnswersFilled(answers: readonly string[]): boolean {
   return answers.every((answer) => answer.trim().length > 0);
-}
-
-function emitError(
-  socket: StopSocket,
-  code: MultiplayerErrorCode,
-  message: string,
-): void {
-  socket.emit("multiplayer_error", { code, message });
 }
 
 function getErrorMessage(code: StopMultiplayerLogicErrorCode | MultiplayerErrorCode): string {

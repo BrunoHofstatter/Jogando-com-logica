@@ -1,4 +1,12 @@
 import { configureReliability, disposeRoom, playerChannel, safeHandlers, detachParticipant } from "./reliability.ts";
+import {
+  broadcastClassroomRooms as broadcastClassroomOpenRooms,
+  emitError,
+  leaveAnyExistingRoom as leaveExistingRoomInStore,
+  normalizeClassroomCode,
+  normalizePlayerName,
+  registerClassroomBrowserHandlers,
+} from "./sharedSocketHelpers.ts";
 import type { Namespace, Socket } from "socket.io";
 
 import type {
@@ -8,7 +16,6 @@ import type {
   CacaSomaRoomSettings,
   CacaSomaServerToClientEvents,
   ClassroomCode,
-  MultiplayerErrorCode,
   RoomPlayerInfo,
 } from "../../../src/Caca_soma/Logic/multiplayer/protocol.ts";
 import {
@@ -297,41 +304,11 @@ export function registerCacaSomaRoomHandlers(
       broadcastClassroomRooms(io, room.classroomCode);
     });
 
-    on("join_classroom", ({ code }) => {
-      const normalizedCode = normalizeClassroomCode(code);
-      const classroom = normalizedCode ? classroomStore.getClassroom(normalizedCode) : undefined;
-      if (!normalizedCode || !classroom) {
-        emitError(socket, "classroom_not_found", "Turma não encontrada.");
-        return;
-      }
-
-      socket.join(getClassroomChannel(normalizedCode));
-      socket.emit("classroom_joined", {
-        classroomCode: normalizedCode,
-        expiresAt: classroom.expiresAt,
-        openRooms: getOpenClassroomRooms(normalizedCode),
-      });
-    });
-
-    on("leave_classroom", ({ code }) => {
-      const normalizedCode = normalizeClassroomCode(code);
-      if (normalizedCode) {
-        socket.leave(getClassroomChannel(normalizedCode));
-      }
-    });
-
-    on("list_open_rooms", ({ classroomCode }) => {
-      const normalizedCode = normalizeClassroomCode(classroomCode);
-      const classroom = normalizedCode ? classroomStore.getClassroom(normalizedCode) : undefined;
-      if (!normalizedCode || !classroom) {
-        emitError(socket, "classroom_not_found", "Turma não encontrada.");
-        return;
-      }
-
-      socket.emit("classroom_rooms_updated", {
-        classroomCode: normalizedCode,
-        openRooms: getOpenClassroomRooms(normalizedCode),
-      });
+    registerClassroomBrowserHandlers({
+      on,
+      socket,
+      classroomStore,
+      getOpenClassroomRooms,
     });
 
     on("submit_action", ({ code, intent }) => {
@@ -718,12 +695,9 @@ function leaveAnyExistingRoom(
   io: CacaSomaNamespace,
   socket: CacaSomaSocket,
 ): void {
-  const currentRoom = roomStore.findRoomBySocketId(playerChannel(socket));
-  if (!currentRoom) {
-    return;
-  }
-
-  handlePlayerExit(io, currentRoom, playerChannel(socket), "leave_room");
+  leaveExistingRoomInStore(roomStore.findRoomBySocketId, socket, (room, socketId) => {
+    handlePlayerExit(io, room, socketId, "leave_room");
+  });
 }
 
 function emitRoomUpdated(io: CacaSomaNamespace, room: CacaSomaRoom): void {
@@ -735,15 +709,6 @@ function emitRoomUpdated(io: CacaSomaNamespace, room: CacaSomaRoom): void {
     serverNowMs: Date.now(),
   });
   activeClassroomMonitor.notifyClassroomChanged(room.classroomCode);
-}
-
-function normalizeClassroomCode(code: string): ClassroomCode | null {
-  const normalizedCode = code.trim().toUpperCase();
-  return /^[A-HJ-KM-NP-Z]{4}$/.test(normalizedCode) ? normalizedCode : null;
-}
-
-function getClassroomChannel(classroomCode: ClassroomCode): string {
-  return `classroom:${classroomCode}`;
 }
 
 function getOpenClassroomRooms(classroomCode: ClassroomCode): CacaSomaOpenRoomSummary[] {
@@ -771,15 +736,7 @@ function broadcastClassroomRooms(
   io: CacaSomaNamespace,
   classroomCode: ClassroomCode | null,
 ): void {
-  if (!classroomCode) {
-    return;
-  }
-
-  io.to(getClassroomChannel(classroomCode)).emit("classroom_rooms_updated", {
-    classroomCode,
-    openRooms: getOpenClassroomRooms(classroomCode),
-  });
-  activeClassroomMonitor.notifyClassroomChanged(classroomCode);
+  broadcastClassroomOpenRooms(io, activeClassroomMonitor, classroomCode, getOpenClassroomRooms);
 }
 
 function getPlayerBySocketId(
@@ -878,19 +835,6 @@ function syncPlayerSeatInfo(room: CacaSomaRoom): void {
     player.team = seatInfo.team;
     player.playerIndex = seatInfo.playerIndex;
   });
-}
-
-function normalizePlayerName(playerName: string): string | null {
-  const normalizedName = playerName.trim().slice(0, 20);
-  return normalizedName.length >= 2 ? normalizedName : null;
-}
-
-function emitError(
-  socket: CacaSomaSocket,
-  code: MultiplayerErrorCode,
-  message: string,
-): void {
-  socket.emit("multiplayer_error", { code, message });
 }
 
 function emitActionError(
