@@ -281,15 +281,17 @@ export function moveStopMultiplayerRoundToPlaying(
     return state;
   }
 
+  const safetyEndsAt =
+    now + STOP_MULTIPLAYER_DEFAULT_SAFETY_TIME_SECONDS * 1000;
+
   return {
     ...state,
     currentRound: {
       ...state.currentRound,
       phase: "playing",
-      phaseEndsAt: state.currentRound.safetyEndsAt,
+      phaseEndsAt: safetyEndsAt,
       startedAt: now,
-      safetyEndsAt:
-        now + STOP_MULTIPLAYER_DEFAULT_SAFETY_TIME_SECONDS * 1000,
+      safetyEndsAt,
     },
     updatedAt: now,
   };

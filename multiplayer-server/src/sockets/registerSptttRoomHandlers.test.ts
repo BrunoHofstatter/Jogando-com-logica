@@ -315,7 +315,7 @@ describe("SPTTT registerSptttRoomHandlers", () => {
       await next(guestReconnected, "connect");
 
       expect(await resumedSession).toEqual({ token: guestResumeToken, hasRoom: true });
-      expect((await resumedJoin).seat).toBe(0);
+      expect(await resumedJoin).toMatchObject({ seat: 0, mark: "O" });
       await Promise.all([restored, reconnectedReady]);
 
       // Both host and reconnected guest (new socket.id) can submit legal moves

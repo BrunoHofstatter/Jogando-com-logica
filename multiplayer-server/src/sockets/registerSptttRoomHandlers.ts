@@ -74,7 +74,13 @@ export function registerSptttRoomHandlers(
     player.connected = connected;
     if (connected) {
       socket.join(room.code);
-      socket.emit("room_joined", { code: room.code, seat: player.seat, state: room.state, players: serializePlayers(room) });
+      socket.emit("room_joined", {
+        code: room.code,
+        seat: player.seat,
+        mark: getPlayerMark(player.seat as PlayerSeat),
+        state: room.state,
+        players: serializePlayers(room),
+      });
     }
     if (room.status !== "waiting") io.to(room.code).emit("room_ready", { code: room.code, state: room.state, players: serializePlayers(room) });
     broadcastClassroomRooms(io, room.classroomCode);

@@ -144,7 +144,7 @@ The game is meant to feel quick, direct, and pressure-based. The fun comes from 
 - `src/Stop/Logic/multiplayer/protocol.ts`: socket contract
 - `src/Stop/Hooks/useStopMultiplayer.ts`: online state, snapshots, room/classroom entry, and reliability telemetry
 - `src/Stop/Pages/multiplayerLobbyPage.tsx` and `multiplayerGamePage.tsx`: online lobby and match UI
-- `multiplayer-server/src/stop/stopAdapter.ts` and `stopRoomTypes.ts`: shared-rules adapter and room state
+- `multiplayer-server/src/stop/stopAdapter.ts`, `stopRoomStore.ts`, and `stopRoomTypes.ts`: shared-rules adapter, room store, and room state
 - `multiplayer-server/src/sockets/registerStopRoomHandlers.ts`: server lifecycle, snapshots, STOP locking, settings, rematch, and classroom listing
 
 ### Mode Structure
@@ -229,7 +229,7 @@ If future levels introduce negative subtraction, change their template policy de
 - The server generates one shared round and owns countdown, playing, locked, and results phases. Clients submit answer snapshots.
 - Unlike solo early STOP, online `press_stop` requires every box to have a nonblank answer. Correctness is not required to press it; the server checks answers when locking.
 - An accepted STOP locks the round for everyone. A 120-second safety deadline also locks a round if nobody stops it.
-- The server evaluates the latest snapshots and accumulates box points across rounds. Highest total wins; ties retain multiple winners.
+- The server evaluates the latest snapshots and accumulates box points across rounds: correct boxes award `+points`, wrong boxes deduct `-points` (allowing negative totals), and blank boxes score `0`. Multiplayer uses box weights of `2` for single `+`/`-`, `3` for single `x`/`÷`, `3` for dual boxes without `x`/`÷`, and `4` for dual boxes with `x`/`÷` (whereas solo `stopRound.ts` weights single `+`/`-` as `1`, single `x`/`÷` as `2`, dual without `÷` as `3`, and dual with `÷` as `4`). Highest total wins; ties retain multiple winners.
 - Rematch requires all players' votes and starts fresh in the same room. Non-host removal while waiting is host-controlled.
 - Refresh reconnection is not implemented. Room lifecycle, temporary membership, and availability follow [multiplayer.md](../systems/multiplayer.md) and [classrooms.md](../systems/classrooms.md).
 

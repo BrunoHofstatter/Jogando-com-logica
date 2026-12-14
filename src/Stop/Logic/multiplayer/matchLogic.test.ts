@@ -247,13 +247,14 @@ describe("Stop multiplayer matchLogic", () => {
       }
     }
 
-    const playStart = 2000 + STOP_MULTIPLAYER_PRE_ROUND_DURATION_MS;
+    const playStart = 2000 + STOP_MULTIPLAYER_PRE_ROUND_DURATION_MS + 350;
     state = moveStopMultiplayerRoundToPlaying(state, playStart);
     expect(state.currentRound?.phase).toBe("playing");
     expect(state.currentRound?.startedAt).toBe(playStart);
     expect(state.currentRound?.safetyEndsAt).toBe(
       playStart + STOP_MULTIPLAYER_DEFAULT_SAFETY_TIME_SECONDS * 1000,
     );
+    expect(state.currentRound?.phaseEndsAt).toBe(state.currentRound?.safetyEndsAt);
 
     // Both players submit identical answers (all correct on round 1) -> tie
     const round1 = state.currentRound!.round;
