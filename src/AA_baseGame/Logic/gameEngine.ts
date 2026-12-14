@@ -5,6 +5,7 @@ import {
   TurnAction,
   Position,
   Piece,
+  PlayerData,
   WinResult,
   GameEvent,
   GameEventHandler,
@@ -477,8 +478,8 @@ export class GameEngine {
     return isFrontBlocked && isLeftBlocked && isRightBlocked;
   }
 
-  private initializePlayerData(config: GameConfig): Record<number, Record<string, any>> {
-    const playerData: Record<number, Record<string, any>> = {};
+  private initializePlayerData(config: GameConfig): Record<number, PlayerData> {
+    const playerData: Record<number, PlayerData> = {};
     
     for (let i = 0; i < config.players; i++) {
       playerData[i] = {};

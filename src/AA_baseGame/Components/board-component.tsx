@@ -207,7 +207,7 @@ const Board: React.FC<BoardProps> = ({
               <p>Captures: 
                 {Array.from({length: gameState.players}, (_, i) => (
                   <span key={i} className={styles.scoreItem}>
-                    Player {i + 1}: {gameState.gameData?.capturedPieces[i] || 0}
+                    Player {i + 1}: {gameState.gameData?.capturedPieces?.[i] || 0}
                   </span>
                 ))}
               </p>
@@ -217,7 +217,7 @@ const Board: React.FC<BoardProps> = ({
               <p>Scores: 
                 {Array.from({length: gameState.players}, (_, i) => (
                   <span key={i} className={styles.scoreItem}>
-                    Player {i + 1}: {gameState.gameData?.scores[i] || 0}
+                    Player {i + 1}: {gameState.gameData?.scores?.[i] || 0}
                   </span>
                 ))}
               </p>

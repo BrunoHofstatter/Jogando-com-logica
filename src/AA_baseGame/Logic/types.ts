@@ -4,12 +4,39 @@ export interface Position {
   col: number;
 }
 
+export interface PieceData {
+  isKing?: boolean;
+  isPromoted?: boolean;
+  hasMoved?: boolean;
+  isSpecial?: boolean;
+  [key: string]: unknown;
+}
+
+export interface GameData {
+  capturedPieces?: Record<number, number>;
+  scores?: Record<number, number>;
+  mustCapture?: boolean;
+  [key: string]: unknown;
+}
+
+export interface PlayerData {
+  barriersLeft?: number;
+  [key: string]: unknown;
+}
+
+export interface ActionData {
+  valueIncrease?: number;
+  buttonText?: string;
+  skip?: boolean;
+  [key: string]: unknown;
+}
+
 export interface Piece {
   id: string;
   type: string;
   owner: number;
   value?: number; // For games like Math War
-  data?: Record<string, any>; // Custom piece data
+  data?: PieceData; // Custom piece data
   isObstacle?: boolean; // For obstacles/barriers
 }
 
@@ -28,8 +55,8 @@ export interface GameState {
   // Turn resources
   remainingMoves: number;
   remainingEnergy?: number; // For Math War
-  gameData: Record<string, any>; // Custom game data
-  playerData: Record<number, Record<string, any>>; // Per-player data
+  gameData: GameData; // Custom game data
+  playerData: Record<number, PlayerData>; // Per-player data
   
   // Action tracking
   lastAction?: TurnAction;
@@ -46,7 +73,7 @@ export interface TurnAction {
   to?: Position;
   piece?: Piece;
   capturedPiece?: Piece;
-  data?: Record<string, any>; // Custom action data
+  data?: ActionData; // Custom action data
   cost?: number; // Movement/energy cost
   direction?: string; // For bounce actions
   diceRoll?: number[]; // For dice-based games
@@ -87,7 +114,7 @@ export interface InitialPieceSetup {
   col: number;
   owner: number;
   value?: number;
-  data?: Record<string, any>;
+  data?: PieceData;
   isObstacle?: boolean;
 }
 
@@ -126,7 +153,7 @@ export interface DiceRoll {
 // Event system for UI integration
 export interface GameEvent {
   type: "win" | "turn_start" | "turn_end" | "action_executed" | "invalid_action" | "piece_captured" | "piece_promoted" | "barrier_placed" | "dice_rolled";
-  data?: any;
+  data?: unknown;
 }
 
 export type GameEventHandler = (event: GameEvent) => void;
