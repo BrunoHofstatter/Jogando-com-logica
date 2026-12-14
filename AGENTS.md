@@ -50,9 +50,10 @@ src/
 ├── MathWar/           # Guerra Matemática
 ├── SPTTT/             # Super Jogo da Velha
 ├── Stop/              # Stop Matemático
-├── Caca_soma/         # Caça Soma
+├── Caca_soma/         # Caça Soma (includes hidden levels rework prototype in Novo/)
 ├── RubiksClass/       # Cubo Mágico educational modules
 ├── BombGame/          # Online cooperative puzzles
+├── GameTemplate/      # Self-contained copy-starter template for new placeholder games
 ├── Houses/            # Planned game with placeholder gameplay
 ├── PuzzleWire/        # Planned game with placeholder gameplay
 ├── Shared/            # Calculations, classrooms, tutorials, progress, hooks
@@ -109,6 +110,9 @@ Project documentation lives in `docs/`. Start with [the documentation index](doc
 | `docs/tutorials/overview.md` | Understanding playable tutorials, their philosophy, and the documentation map |
 | `docs/tutorials/technical-contract.md` | Working on the implemented shared session/history or a game integration |
 | `docs/tutorials/crown-chase.md` | Working on Crown Chase's playable lesson and its game-specific decisions |
+| `docs/tutorials/math-war.md` | Working on Guerra Matemática's playable lesson and its game-specific decisions |
+| `docs/tutorials/spttt.md` | Working on Super Jogo da Velha's playable lesson and its game-specific decisions |
+| `docs/plans/tutorials/caca-soma-outline.md` | Reviewing the tentative Caça Soma tutorial outline (not yet implemented) |
 | `docs/plans/tutorials/next-tutorials.md` | Considering another game's tutorial; flexible context, not a prescribed workflow |
 | `docs/plans/tutorials/roadmap.md` | Reviewing future tutorial work separately from implemented capabilities |
 
