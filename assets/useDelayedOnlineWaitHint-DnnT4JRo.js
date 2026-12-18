@@ -1,0 +1,1 @@
+import{r as o}from"./index-DRxct4On.js";const n=3e3;function i(t){const[r,e]=o.useState(!1);return o.useEffect(()=>{if(!t){e(!1);return}const s=window.setTimeout(()=>{e(!0)},n);return()=>{window.clearTimeout(s)}},[t]),r}export{i as u};
