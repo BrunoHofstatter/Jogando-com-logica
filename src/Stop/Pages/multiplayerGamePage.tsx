@@ -51,6 +51,7 @@ export default function StopMultiplayerGamePage() {
   const [activeInputRect, setActiveInputRect] = useState<DOMRect | null>(null);
   const [timeNow, setTimeNow] = useState(() => Date.now());
   const lastSubmittedSignatureRef = useRef<string | null>(null);
+  const hasEditedRoundRef = useRef(false);
 
   const {
     roomCode,
@@ -58,6 +59,7 @@ export default function StopMultiplayerGamePage() {
     state,
     errorMessage,
     connectionStatus,
+    interruptionCount,
     submitAnswerSnapshot,
     pressStop,
     requestRematch,
@@ -106,6 +108,7 @@ export default function StopMultiplayerGamePage() {
     setActiveInputIndex(null);
     setActiveInputRect(null);
     lastSubmittedSignatureRef.current = null;
+    hasEditedRoundRef.current = false;
   }, [boxCount, roundSignature]);
 
   const localPlayer = useMemo(
@@ -135,14 +138,20 @@ export default function StopMultiplayerGamePage() {
       return;
     }
 
-    const signature = JSON.stringify(answers);
+    // After a page reload the boxes are blank, but the server still has the earlier answers.
+    if (connectionStatus !== "playing" || !hasEditedRoundRef.current) {
+      return;
+    }
+
+    // The server ignores answers while anyone in the room is away, so each interruption sends them again.
+    const signature = JSON.stringify([interruptionCount, answers]);
     if (signature === lastSubmittedSignatureRef.current) {
       return;
     }
 
     lastSubmittedSignatureRef.current = signature;
     submitAnswerSnapshot(answers);
-  }, [answers, currentRound, submitAnswerSnapshot]);
+  }, [answers, connectionStatus, currentRound, interruptionCount, submitAnswerSnapshot]);
 
   const handleLeaveRoom = () => {
     leaveStopMultiplayerRoom({ preserveName: true });
@@ -155,11 +164,16 @@ export default function StopMultiplayerGamePage() {
         return;
       }
 
-      const signature = JSON.stringify(nextAnswers);
+      hasEditedRoundRef.current = true;
+      if (connectionStatus !== "playing") {
+        return;
+      }
+
+      const signature = JSON.stringify([interruptionCount, nextAnswers]);
       lastSubmittedSignatureRef.current = signature;
       submitAnswerSnapshot(nextAnswers);
     },
-    [currentRound, submitAnswerSnapshot],
+    [connectionStatus, currentRound, interruptionCount, submitAnswerSnapshot],
   );
 
   const handleInputFocus = useCallback(

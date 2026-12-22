@@ -34,6 +34,8 @@ type MultiplayerSnapshot = {
   errorMessage: string | null;
   classroomCode: string | null;
   openClassroomRooms: StopOpenRoomSummary[];
+  /** Goes up whenever this player or a classmate loses the connection. */
+  interruptionCount: number;
 };
 
 type LeaveRoomOptions = {
@@ -51,6 +53,7 @@ const DEFAULT_SNAPSHOT: MultiplayerSnapshot = {
   errorMessage: null,
   classroomCode: null,
   openClassroomRooms: [],
+  interruptionCount: 0,
 };
 
 let socket: Socket<
@@ -162,7 +165,7 @@ function ensureSocket(): Socket<
 
   if (!socket) {
     socket = createReliableSocket(getNamespaceUrl(serverUrl), {
-      pending: () => updateSnapshot({ connectionStatus: "connecting", errorMessage: sharedSnapshot.roomCode ? "Reconectando à sala... Aguarde alguns instantes." : null }),
+      pending: () => updateSnapshot({ interruptionCount: sharedSnapshot.interruptionCount + 1, connectionStatus: "connecting", errorMessage: sharedSnapshot.roomCode ? "Reconectando à sala... Aguarde alguns instantes." : null }),
       failed: (message) => { reliabilityTracker.failConnection("network_error"); updateSnapshot({ connectionStatus: "disconnected", errorMessage: message }); },
       hasRoom: () => sharedSnapshot.roomCode !== null,
       idle: () => updateSnapshot({ connectionStatus: "idle" }),

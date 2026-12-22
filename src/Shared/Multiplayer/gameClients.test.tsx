@@ -280,3 +280,16 @@ it("shows Caça Soma lobby changes made by the host", async () => {
   expect(client).toMatchObject({ connectionStatus: "waiting", settings });
   expect((client.players as { name: string }[]).map(({ name }) => name)).toEqual(["Bia", "Ana", "Caio"]); // Sorted by seat.
 });
+
+it("counts Stop interruptions, so the page can send again what the server ignored", async () => {
+  const stop = GAMES.find(game => game.name === "Stop Matemático")!;
+  await mountInMatch(stop);
+  const before = client.interruptionCount as number;
+  receive("session_interrupted"); // A classmate lost the connection.
+  expect(client).toMatchObject({ connectionStatus: "connecting", interruptionCount: before + 1 });
+  receive("session_restored");
+  receive("state_updated", room(stop, stop.playingState));
+  expect(client).toMatchObject({ connectionStatus: "playing", interruptionCount: before + 1 });
+  drop(); // This player lost the connection.
+  expect(client).toMatchObject({ connectionStatus: "connecting", interruptionCount: before + 2 });
+});
