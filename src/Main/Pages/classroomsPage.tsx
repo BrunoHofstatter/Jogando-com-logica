@@ -96,7 +96,10 @@ export default function ClassroomsPage() {
         setIsCreatingClassroom(false);
       }
       saveManagementTokens([...loadManagementTokens(), classroom.managementToken]);
-      setClassrooms((current) => [...current, classroom]);
+      // The server answers every resend of a slow request, so the same classroom can arrive twice.
+      setClassrooms((current) =>
+        current.some(({ code }) => code === classroom.code) ? current : [...current, classroom],
+      );
       setErrorMessage(null);
     });
     nextSocket.on("classroom_create_failed", ({ requestId, code, message }) => {
@@ -153,7 +156,10 @@ export default function ClassroomsPage() {
       setIsServerConnected(false);
     });
 
-    const refreshInterval = window.setInterval(refreshClassrooms, 60 * 1000);
+    const refreshInterval = window.setInterval(() => {
+      // The answer lists only known classrooms and would erase one that is still being created.
+      if (activeCreationRequestIdRef.current === null) refreshClassrooms();
+    }, 60 * 1000);
     nextSocket.connect();
     setSocket(nextSocket);
 
