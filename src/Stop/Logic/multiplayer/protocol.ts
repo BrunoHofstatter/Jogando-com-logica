@@ -121,6 +121,8 @@ export interface RoomJoinedPayload {
 export interface StateUpdatedPayload {
   code: StopRoomCode;
   state: StopMultiplayerState;
+  /** Missing when the server is older than the page. */
+  serverNowMs?: number;
 }
 
 export interface RoomClosedPayload {

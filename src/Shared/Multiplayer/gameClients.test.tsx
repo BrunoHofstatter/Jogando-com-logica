@@ -293,3 +293,12 @@ it("counts Stop interruptions, so the page can send again what the server ignore
   drop(); // This player lost the connection.
   expect(client).toMatchObject({ connectionStatus: "connecting", interruptionCount: before + 2 });
 });
+
+it("measures the Stop server's clock, and keeps the last value if a message has no valid time", async () => {
+  const stop = GAMES.find(game => game.name === "Stop Matemático")!;
+  await mountInMatch(stop);
+  receive("state_updated", room(stop, stop.playingState, { serverNowMs: Date.now() - 600_000 }));
+  expect(client.serverTimeOffsetMs).toBe(-600_000);
+  for (const serverNowMs of [undefined, null]) receive("state_updated", room(stop, stop.playingState, { serverNowMs }));
+  expect(client.serverTimeOffsetMs).toBe(-600_000);
+});

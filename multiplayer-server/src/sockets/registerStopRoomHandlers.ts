@@ -697,6 +697,7 @@ function emitStateUpdated(io: StopNamespace, room: StopMultiplayerRoom): void {
   io.to(room.code).emit("state_updated", {
     code: room.code,
     state: room.state,
+    serverNowMs: Date.now(),
   });
   activeClassroomMonitor.notifyClassroomChanged(room.classroomCode);
 }

@@ -80,6 +80,8 @@ Caça Soma adds an important pattern for timed games:
 - the server starts the real play timer only after the pre-round phases finish
 - the server rejects early actions before the `playing` phase
 
+Round times use the server clock. Caça Soma, Stop, and Bomb Game messages include the current server time, so clients can correct a wrong device clock before showing countdowns.
+
 ## Main Files
 
 Current implementation is spread across these areas:

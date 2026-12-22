@@ -15,7 +15,7 @@ vi.mock("../Hooks/useStopMultiplayer", () => ({
   leaveStopMultiplayerRoom: online.leave,
 }));
 
-let container: HTMLDivElement, root: Root, interruptionCount: number;
+let container: HTMLDivElement, root: Root, interruptionCount: number, serverTimeOffsetMs: number;
 const player = (id: string, name: string) => ({ id, name, connected: true, isHost: id === "p1", totalScore: 0, joinedAt: 0 });
 function round(phase: StopMultiplayerRoundPhase, roundNumber = 1) {
   const now = Date.now();
@@ -29,7 +29,7 @@ function round(phase: StopMultiplayerRoundPhase, roundNumber = 1) {
 function show(connectionStatus: string, currentRound: ReturnType<typeof round>) {
   if (connectionStatus === "connecting") interruptionCount += 1;
   online.current = {
-    connectionStatus, interruptionCount, roomCode: "ABCD", playerId: "p1", errorMessage: null,
+    connectionStatus, interruptionCount, serverTimeOffsetMs, roomCode: "ABCD", playerId: "p1", errorMessage: null,
     state: {
       status: "playing", settings: { roundCount: 5 }, players: [player("p1", "Ana"), player("p2", "Bia")],
       currentRoundNumber: currentRound.roundNumber, currentRound: { ...currentRound }, winnerPlayerIds: [], rematchPlayerIds: [],
@@ -50,7 +50,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
-  vi.clearAllMocks(); interruptionCount = 0;
+  vi.clearAllMocks(); interruptionCount = 0; serverTimeOffsetMs = 0;
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
 });
 afterEach(() => {
@@ -145,4 +145,15 @@ it("stops only with every answer filled, and otherwise points at the blank one",
   type(1, "8");
   stop();
   expect(online.pressStop).toHaveBeenCalledWith(["7", "8"]);
+});
+
+it.each([0, 600_000, -600_000])("shows the server's round time when the device clock is off by %i ms", (deviceError) => {
+  const current = round("playing");
+  const serverNow = Date.now() + 5_000; // Five seconds into the round.
+  serverTimeOffsetMs = -deviceError;
+  vi.setSystemTime(serverNow + deviceError);
+  show("playing", current);
+  expect(container.textContent).toContain("Tempo: 5 segundos");
+  show("playing", { ...current, phase: "countdown", phaseEndsAt: serverNow + 3_000 });
+  expect(container.textContent).toContain("Começa em 3 segundos");
 });

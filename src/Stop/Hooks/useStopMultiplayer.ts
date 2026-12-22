@@ -36,6 +36,8 @@ type MultiplayerSnapshot = {
   openClassroomRooms: StopOpenRoomSummary[];
   /** Goes up whenever this player or a classmate loses the connection. */
   interruptionCount: number;
+  /** Added to this device's clock to get the server's time. */
+  serverTimeOffsetMs: number;
 };
 
 type LeaveRoomOptions = {
@@ -54,6 +56,7 @@ const DEFAULT_SNAPSHOT: MultiplayerSnapshot = {
   classroomCode: null,
   openClassroomRooms: [],
   interruptionCount: 0,
+  serverTimeOffsetMs: 0,
 };
 
 let socket: Socket<
@@ -213,6 +216,7 @@ function ensureSocket(): Socket<
         state: payload.state,
         connectionStatus: getConnectionStatusFromState(payload.state),
         errorMessage: null,
+        ...(Number.isFinite(payload.serverNowMs) ? { serverTimeOffsetMs: payload.serverNowMs! - Date.now() } : {}),
       });
     });
 

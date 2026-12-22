@@ -131,7 +131,8 @@ describe("Stop registerStopRoomHandlers", () => {
         code: roomCode,
         settingsPatch: { difficulty: "d1", roundCount: 2, playerLimit: 3 },
       });
-      await settingsUpdated;
+      const { serverNowMs } = await settingsUpdated;
+      expect(Math.abs(Date.now() - serverNowMs!)).toBeLessThan(5_000); // Clients correct their clocks with it.
 
       const roomFullErr = next<MultiplayerErrorPayload>(extra, "multiplayer_error");
       extra.emit("join_room", { code: roomCode, playerName: "Duda" });

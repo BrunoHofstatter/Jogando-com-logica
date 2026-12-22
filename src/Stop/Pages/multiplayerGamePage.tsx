@@ -60,6 +60,7 @@ export default function StopMultiplayerGamePage() {
     errorMessage,
     connectionStatus,
     interruptionCount,
+    serverTimeOffsetMs,
     submitAnswerSnapshot,
     pressStop,
     requestRematch,
@@ -126,11 +127,13 @@ export default function StopMultiplayerGamePage() {
 
   const canStopRound =
     currentRound?.phase === "playing" && areAllStopAnswersFilled(answers);
+  // Round times come from the server, and school computers often have a wrong clock.
+  const serverTimeNow = timeNow + serverTimeOffsetMs;
   const elapsedSeconds = currentRound
-    ? Math.max(0, Math.floor((timeNow - currentRound.startedAt) / 1000))
+    ? Math.max(0, Math.floor((serverTimeNow - currentRound.startedAt) / 1000))
     : 0;
   const remainingPhaseSeconds = currentRound
-    ? Math.max(0, Math.ceil((currentRound.phaseEndsAt - timeNow) / 1000))
+    ? Math.max(0, Math.ceil((currentRound.phaseEndsAt - serverTimeNow) / 1000))
     : 0;
 
   useEffect(() => {
