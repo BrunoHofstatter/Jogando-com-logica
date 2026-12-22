@@ -41,6 +41,20 @@ function loadSession(): ActiveClassroomSession | null {
   }
 }
 
+function persistSession(): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  try {
+    if (activeSession) {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(activeSession));
+    } else {
+      window.localStorage.removeItem(STORAGE_KEY);
+    }
+  } catch { /* The classroom remains available for this app session. */ }
+}
+
 function scheduleExpiry(): void {
   if (expiryTimeout) {
     clearTimeout(expiryTimeout);
@@ -73,22 +87,13 @@ export function getActiveClassroomSession(): ActiveClassroomSession | null {
 export function setActiveClassroomSession(session: ActiveClassroomSession): void {
   activeSession = normalizeSession(session);
 
-  if (typeof window !== "undefined") {
-    if (activeSession) {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(activeSession));
-    } else {
-      window.localStorage.removeItem(STORAGE_KEY);
-    }
-  }
-
+  persistSession();
   notifySubscribers();
 }
 
 export function clearActiveClassroomSession(): void {
   activeSession = null;
-  if (typeof window !== "undefined") {
-    window.localStorage.removeItem(STORAGE_KEY);
-  }
+  persistSession();
   notifySubscribers();
 }
 

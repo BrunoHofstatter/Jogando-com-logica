@@ -121,7 +121,8 @@ function persistSnapshot(): void {
     return;
   }
 
-  window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sharedSnapshot));
+  try { window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sharedSnapshot)); }
+  catch { /* The live in-memory session does not require persistence. */ }
 }
 
 function notifySubscribers(): void {
@@ -176,7 +177,7 @@ function getConnectionStatusFromState(
   state: CacaSomaMatchState | null,
 ): MultiplayerConnectionStatus {
   if (!state) {
-    return sharedSnapshot.roomCode ? "waiting" : "idle";
+    return "waiting"; // Only called for room payloads; the lobby has no match state yet.
   }
 
   return state.status === "ended" ? "ended" : "playing";
