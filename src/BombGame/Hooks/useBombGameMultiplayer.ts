@@ -269,7 +269,11 @@ export function useBombGameMultiplayer() {
     },
     setReplayVote: (wantsReplay: boolean) => { if (sharedSnapshot.roomCode && socket?.connected && !["connecting", "disconnected"].includes(sharedSnapshot.connectionStatus)) socket.emit("set_replay_vote", { code: sharedSnapshot.roomCode, wantsReplay }); },
     clearError: () => updateSnapshot({ errorMessage: null }),
-    leaveRoom: leaveBombGameRoom,
+    leaveRoom: () => {
+      leaveBombGameRoom();
+      // The lobby still shows the classroom, so its room list needs a live connection.
+      if (sharedSnapshot.classroomCode) ensureSocket();
+    },
   };
 }
 
