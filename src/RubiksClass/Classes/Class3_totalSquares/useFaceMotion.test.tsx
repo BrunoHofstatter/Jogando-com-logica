@@ -3,6 +3,7 @@ import { act, Profiler } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CONFIGURATIONS, homeRotation } from "./class3Lesson";
+import type { RotationCue } from "./rotationCue";
 import { useFaceMotion } from "./useFaceMotion";
 
 let container: HTMLDivElement, root: Root;
@@ -23,8 +24,9 @@ function tick(now: number) {
 
 const config = CONFIGURATIONS[1];
 let motion: ReturnType<typeof useFaceMotion>;
-function Probe() {
-    motion = useFaceMotion(config, false, "horizontal", 0);
+interface ProbeProps { configuration?: typeof config; reducedMotion?: boolean; cue?: RotationCue }
+function Probe({ configuration = config, reducedMotion = false, cue = "horizontal" }: ProbeProps) {
+    motion = useFaceMotion(configuration, reducedMotion, cue, 0);
     return null;
 }
 
@@ -54,4 +56,28 @@ it("skips renders while the drag cue is paused and still animates each pass", ()
     expect(motion.mode).toBe("idle");
     expect(motion.rotation).toBeNull();
     expect(frames.size).toBe(0);
+});
+
+/** Plays the whole vertical cue, returning the tilt shown on every frame. */
+function playVerticalCue(reducedMotion: boolean) {
+    act(() => root.render(<Probe key={String(reducedMotion)} configuration={CONFIGURATIONS[3]} reducedMotion={reducedMotion} cue="vertical" />));
+    const tilts: number[] = [];
+    for (let time = 16; motion.mode === "demo" && time < 40000; time += 50) {
+        tick(time);
+        if (motion.rotation) tilts.push(motion.rotation.x);
+    }
+    expect(motion.mode).toBe("idle");
+    return tilts;
+}
+const fastestStep = (tilts: number[]) => Math.max(...tilts.slice(1).map((tilt, index) => Math.abs(tilt - tilts[index])));
+
+it("tilts the bottom face into view under reduced motion, only more slowly", () => {
+    const normal = playVerticalCue(false);
+    const reduced = playVerticalCue(true);
+    // The bottom faces the viewer only at a positive tilt; the cube starts below that.
+    expect(homeRotation(CONFIGURATIONS[3]).x).toBeLessThan(0);
+    expect(Math.max(...normal)).toBe(18);
+    expect(Math.max(...reduced)).toBe(18);
+    expect(fastestStep(reduced)).toBeLessThan(fastestStep(normal) * 0.7);
+    expect(reduced.length).toBeGreaterThan(normal.length);
 });

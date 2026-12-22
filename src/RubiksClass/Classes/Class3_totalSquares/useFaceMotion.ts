@@ -109,7 +109,7 @@ export function useFaceMotion(config: Configuration, reducedMotion: boolean, cue
             if (generation.current !== ticket) return;
             if (previous && document.visibilityState === "visible") elapsed += Math.min(now - previous, 50);
             previous = now;
-            const sample = rotationCueFrame(elapsed, reducedMotion);
+            const sample = rotationCueFrame(elapsed, reducedMotion, cue);
             if (sample.done) { setDismissedQuestion(questionKey); stop(); return; }
             // The cue pauses between passes; skip renders (of every sticker) when nothing on screen changes.
             const travelChanged = sample.travel !== shownTravel;

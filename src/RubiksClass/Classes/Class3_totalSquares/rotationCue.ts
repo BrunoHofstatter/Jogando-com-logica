@@ -13,10 +13,14 @@ export function rotationCueFor(step: LessonStep, practiced: boolean): RotationCu
 export const CUE_PASS_MS = 4300;
 export const CUE_GAP_MS = 4500;
 export const CUE_DELAY_MS = 1000;
+/** Matches the slower pace of the counting tour under reduced motion. */
+const REDUCED_VERTICAL_SLOWDOWN = 1.5;
 const ease = (value: number) => value * value * (3 - 2 * value);
 
 /** The hand, tooltip, and cube use this one clock, including pauses and replay. */
-export function rotationCueFrame(elapsed: number, reducedMotion: boolean) {
+export function rotationCueFrame(elapsed: number, reducedMotion: boolean, cue: RotationCue = "horizontal"): { opacity: number; travel: number; done: boolean } {
+    // Shortened travel would never tilt the bottom into view, so the vertical cue slows down instead.
+    if (reducedMotion && cue === "vertical") return rotationCueFrame(elapsed / REDUCED_VERTICAL_SLOWDOWN, false);
     const passes = 2;
     const elapsedAfterDelay = elapsed - CUE_DELAY_MS;
     const total = passes * CUE_PASS_MS + (passes - 1) * CUE_GAP_MS;

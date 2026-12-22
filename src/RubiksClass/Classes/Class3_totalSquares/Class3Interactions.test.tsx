@@ -52,7 +52,8 @@ it("keeps one current cube and hint after repeated wrong answers on question two
         advance(3000);
         expect(container.textContent).not.toContain("Ainda não!");
         click(wrong);
-        expect(container.textContent).toContain("Ainda não!");
+        expect([...container.querySelectorAll('[role="status"]')].some(node => node.textContent!.includes("Ainda não!"))).toBe(true);
+        expect([...container.querySelectorAll('[class*="wrongOption"]')].map(node => node.textContent)).toEqual([wrong]);
         expect(cubes()).toHaveLength(1);
 
         click(step.answer);

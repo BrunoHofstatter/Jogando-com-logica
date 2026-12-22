@@ -104,7 +104,7 @@ Every question has four choices in a symmetric two-column grid. The display-scal
 
 - Cubes are stationary until deliberately rotated with pointer dragging or arrow keys. They have no ambient spin, inertia, or automatic return.
 - The first three questions offer Class 3's hand/tooltip/cube demonstration, repeating with quiet gaps until an actual drag beyond the gesture threshold or arrow-key rotation. A tap pauses it without recording practice. Once the learner rotates, the demonstration stays dismissed for the rest of this lesson attempt. Hints and answer transitions suspend it. It does not appear from question four onward.
-- The demonstration shares Class 3's timeline and reduced-travel behavior under reduced motion. Background time does not advance it. Ordinary decorative feedback respects reduced motion.
+- The demonstration shares Class 3's horizontal-cue timeline and reduced travel under reduced motion. Background time does not advance it. Ordinary decorative feedback respects reduced motion.
 - `Dica` is immediately available. Wrong answers reveal support up to two levels; a separate visible/status message still rejects wrong answers after the cap.
 - Row support highlights a front row and then numbers its squares. Row-count support outlines the rows and then labels them.
 - Each help request brings the front row back into view. `Ver dica novamente` replays maximum help without counting another distinct level. Dragging remains available.
@@ -317,9 +317,11 @@ Equivalent-valued distractors are excluded. Ordinary successes advance after
 - Face-counting tours run automatically, including under reduced motion (slower
   movement). They retain a shallow 3D angle, finish by themselves, restore dragging,
   and offer `Contar novamente`. Row/square hints can still use a face-on view.
-- The opaque hand cue plays twice if untouched in either motion setting; reduced
-  motion only reduces its travel. Every new question resets the cube to its home
-  view. The 3×3 home view exposes the gray left face.
+- The opaque hand cue plays twice if untouched in either motion setting. Reduced
+  motion shortens the horizontal cue's travel; the vertical cue keeps its full
+  tilt, so the bottom face is really shown, and plays 1.5 times slower instead.
+  Every new question resets the cube to its home view. The 3×3 home view exposes
+  the gray left face.
 - Early multiplication prompts separate the two given quantities from the question.
   Numerical multiple-choice totals always have six distinct options.
 - Completed written calculations remain mounted, visible, and read-only during

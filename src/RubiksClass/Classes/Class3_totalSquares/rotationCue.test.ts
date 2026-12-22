@@ -23,4 +23,13 @@ describe("rotation instruction", () => {
         expect(rotationCueFrame(CUE_DELAY_MS + CUE_PASS_MS + CUE_GAP_MS + 2400, true)).toEqual({opacity: 1, travel: 0.4, done: false});
         expect(rotationCueFrame(CUE_DELAY_MS + 2 * CUE_PASS_MS + CUE_GAP_MS, true).done).toBe(true);
     });
+    it("keeps the vertical cue's full tilt under reduced motion and slows both passes instead", () => {
+        const slow = (elapsed: number) => rotationCueFrame(elapsed * 1.5, true, "vertical");
+        const end = CUE_DELAY_MS + 2 * CUE_PASS_MS + CUE_GAP_MS;
+        expect(slow(CUE_DELAY_MS + 2400)).toEqual({opacity: 1, travel: 1, done: false});
+        expect(slow(CUE_DELAY_MS + CUE_PASS_MS + CUE_GAP_MS + 2400)).toEqual({opacity: 1, travel: 1, done: false});
+        expect(rotationCueFrame(end, true, "vertical").done).toBe(false);
+        expect(slow(end).done).toBe(true);
+        expect(rotationCueFrame(CUE_DELAY_MS + 2400, true, "horizontal").travel).toBe(0.4);
+    });
 });
