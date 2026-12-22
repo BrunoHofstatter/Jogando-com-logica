@@ -16,6 +16,7 @@ import {
 } from "../Logic/stopRound";
 import { formatLevelId, type ActivityVariant } from "../../analytics/events";
 import { useGameAttemptAnalytics } from "../../analytics/useGameAttemptAnalytics";
+import { readLocal } from "../../Shared/Storage/localStore";
 
 /**
  * Main Stop game page
@@ -32,7 +33,7 @@ function StopGamePage() {
   const [difficulty, setDifficulty] = useState<DifficultyKey>(() => {
     // Priority: If tutorial is not completed, FORCE d1
     // The tutorial flag is "tutorial_stop_v1_completed"
-    const tutorialCompleted = localStorage.getItem("tutorial_stop_v1_completed") === "true";
+    const tutorialCompleted = readLocal("tutorial_stop_v1_completed") === "true";
 
     // If we are in a forced tutorial mode, we definitely want d1.
     // If we are in random mode (first load) but tutorial is not done, we also want d1.
@@ -80,7 +81,7 @@ function StopGamePage() {
 
   // Auto-show tutorial on first visit or if explicitly requested
   useEffect(() => {
-    const completed = localStorage.getItem("tutorial_stop_v1_completed");
+    const completed = readLocal("tutorial_stop_v1_completed");
     if (mode === "tutorial_fixed" || completed !== "true") {
       const timeout = window.setTimeout(() => {
         setShowTutorial(true);

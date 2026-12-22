@@ -1,6 +1,7 @@
 import { LevelProgress, LevelAttemptResult } from './gameTypes';
 import { levels } from './levelConfigs';
 import { isLevelComplete } from './levelGameLogic';
+import { readLocal, removeLocal, writeLocal } from '../../Shared/Storage/localStore';
 
 const STORAGE_KEY = 'cacasoma_level_progress';
 
@@ -20,7 +21,7 @@ const isValidNumber = (value: unknown): value is number => (
 
 // Get all level progress from localStorage, ensuring synchronization with current config
 export const getAllProgress = (): LevelProgress[] => {
-  const stored = localStorage.getItem(STORAGE_KEY);
+  const stored = readLocal(STORAGE_KEY);
   let progress: LevelProgress[] = [];
 
   if (stored) {
@@ -77,7 +78,7 @@ export const getAllProgress = (): LevelProgress[] => {
 
 // Save all progress to localStorage
 const saveAllProgress = (progress: LevelProgress[]): void => {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  writeLocal(STORAGE_KEY, JSON.stringify(progress));
 };
 
 // Get progress for specific level
@@ -157,7 +158,7 @@ export const getCurrentLevelId = (): number => {
 
 // Reset all progress (for testing/debugging)
 export const resetAllProgress = (): void => {
-  localStorage.removeItem(STORAGE_KEY);
+  removeLocal(STORAGE_KEY);
 };
 
 // Completion is required; mistakes only affect the active solving time.

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { ArrowBigRightDash, ArrowBigLeftDash } from "lucide-react";
+import { readLocal, removeLocal, writeLocal } from "../Storage/localStore";
 
 // ============================================================================
 // TYPES & INTERFACES
@@ -310,7 +311,7 @@ const DynamicTutorial: React.FC<DynamicTutorialProps> = ({
   const handleSkip = () => handleFinish(true);
 
   const handleFinish = (skipped: boolean) => {
-    localStorage.setItem(`tutorial_${storageKey}_completed`, "true");
+    writeLocal(`tutorial_${storageKey}_completed`, "true");
     onFinish?.(skipped);
   };
 
@@ -521,11 +522,11 @@ export function useTutorialCompleted(
   storageKey: string
 ): [boolean, () => void] {
   const [completed, setCompleted] = useState(() => {
-    return localStorage.getItem(`tutorial_${storageKey}_completed`) === "true";
+    return readLocal(`tutorial_${storageKey}_completed`) === "true";
   });
 
   const reset = () => {
-    localStorage.removeItem(`tutorial_${storageKey}_completed`);
+    removeLocal(`tutorial_${storageKey}_completed`);
     setCompleted(false);
   };
 

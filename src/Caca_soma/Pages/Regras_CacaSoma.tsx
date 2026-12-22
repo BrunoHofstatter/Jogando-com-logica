@@ -5,6 +5,7 @@ import { useTutorialCompleted } from "../../Shared/Components/DynamicTutorial";
 
 import { getCurrentLevelId, unlockAllLevelProgress } from "../Logic/levelProgress";
 import { ROUTES } from "../../routes";
+import { removeLocal } from "../../Shared/Storage/localStore";
 
 
 type GameMode = "versus" | "levels";
@@ -44,7 +45,7 @@ function CacaSomaRegras() {
   const startTutorial = () => {
     if (gameMode === "levels") {
       // Manually reset levels specific key
-      localStorage.removeItem("tutorial_cacasoma_levels_v1_completed");
+      removeLocal("tutorial_cacasoma_levels_v1_completed");
       navigate(`${ROUTES.CACA_SOMA_LEVEL_BASE}/1`);
     } else {
       resetTutorial(); // Clears "tutorial_cacasoma_v1_completed"

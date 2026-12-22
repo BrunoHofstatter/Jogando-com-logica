@@ -3,6 +3,7 @@ import Girar from "../componentes/sorteio";
 import DynamicTutorial, { TutorialStep } from '../../Shared/Components/DynamicTutorial';
 import tutorialStyles from '../styles/DynamicTutorial.module.css';
 import GameButton from "../componentes/GameButton";
+import { readLocal } from "../../Shared/Storage/localStore";
 import { useEffect, useState, useCallback } from "react";
 import styles from "../styles/design.module.css";
 
@@ -10,7 +11,7 @@ function Caca_soma() {
   const [showTutorial, setShowTutorial] = useState(false);
 
   useEffect(() => {
-    const completed = localStorage.getItem('tutorial_cacasoma_v1_completed');
+    const completed = readLocal('tutorial_cacasoma_v1_completed');
     if (completed !== 'true') {
       setTimeout(() => setShowTutorial(true), 500); // Delay for DOM
     }

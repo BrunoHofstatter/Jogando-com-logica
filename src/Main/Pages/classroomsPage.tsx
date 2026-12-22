@@ -11,6 +11,7 @@ import type {
 } from "../../CrownChase/Logic/multiplayer/protocol";
 import { useDelayedOnlineWaitHint } from "../../Shared/Hooks/useDelayedOnlineWaitHint";
 import { ClassroomCreationTracker } from "../../analytics/ClassroomCreationTracker";
+import { readLocal, writeLocal } from "../../Shared/Storage/localStore";
 import styles from "../CSS/classrooms.module.css";
 
 const STORAGE_KEY = "managed_classroom_tokens_v1";
@@ -451,7 +452,7 @@ function formatCount(count: number, singular: string, plural: string): string {
 
 function loadManagementTokens(): string[] {
   try {
-    const storedTokens = window.localStorage.getItem(STORAGE_KEY);
+    const storedTokens = readLocal(STORAGE_KEY);
     return storedTokens ? JSON.parse(storedTokens) : [];
   } catch {
     return [];
@@ -459,7 +460,7 @@ function loadManagementTokens(): string[] {
 }
 
 function saveManagementTokens(tokens: string[]): void {
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...new Set(tokens)]));
+  writeLocal(STORAGE_KEY, JSON.stringify([...new Set(tokens)]));
 }
 
 function formatExpiry(expiresAt: number): string {

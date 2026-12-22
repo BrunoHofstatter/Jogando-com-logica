@@ -4,7 +4,8 @@ import GameButton from "../Components/GameButton";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "../../routes";
 import { analytics, type GameId } from "../../analytics/events";
-import { resetLocalPlayerProgress } from "../../Shared/PlayerProgress/localPlayerProgress";
+import { isLocalPlayerProgressKey, resetLocalPlayerProgress } from "../../Shared/PlayerProgress/localPlayerProgress";
+import { forgetUnsaved, readLocal, writeLocal } from "../../Shared/Storage/localStore";
 
 
 function Jogos() {
@@ -25,9 +26,9 @@ function Jogos() {
       entryPoint: "game_catalog",
     });
 
-    const hasSeen = localStorage.getItem("hasSeenRubiksClass1");
+    const hasSeen = readLocal("hasSeenRubiksClass1");
     if (!hasSeen) {
-      localStorage.setItem("hasSeenRubiksClass1", "true");
+      writeLocal("hasSeenRubiksClass1", "true");
       navigate(ROUTES.CLASS_1);
     } else {
       navigate(ROUTES.CLASS_MENU);
@@ -93,17 +94,23 @@ function Jogos() {
       return;
     }
 
+    // Progress the browser refused to store lives only in memory.
+    let deletedCount = forgetUnsaved(isLocalPlayerProgressKey);
     try {
-      const deletedCount = resetLocalPlayerProgress(window.localStorage);
-      analytics.localProgressReset({ reason: "manual_delete" });
-      setProgressFeedback(
-        deletedCount > 0
-          ? "Progresso deletado."
-          : "Não havia progresso salvo neste dispositivo.",
-      );
+      deletedCount += resetLocalPlayerProgress(window.localStorage);
     } catch {
-      setProgressFeedback("Não foi possível deletar o progresso.");
+      if (deletedCount === 0) {
+        setProgressFeedback("Não foi possível deletar o progresso.");
+        return;
+      }
     }
+
+    analytics.localProgressReset({ reason: "manual_delete" });
+    setProgressFeedback(
+      deletedCount > 0
+        ? "Progresso deletado."
+        : "Não havia progresso salvo neste dispositivo.",
+    );
   };
 
   return (

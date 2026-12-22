@@ -12,6 +12,7 @@ import styles from '../styles/levelGame.module.css';
 import DynamicTutorial, { TutorialStep } from '../../Shared/Components/DynamicTutorial';
 import tutorialStyles from '../styles/DynamicTutorial.module.css';
 import { ROUTES } from '../../routes';
+import { readLocal } from '../../Shared/Storage/localStore';
 import { analytics, formatLevelId } from '../../analytics/events';
 import { useLevelAttemptAnalytics } from '../../analytics/useLevelAttemptAnalytics';
 
@@ -123,7 +124,7 @@ function LevelSession({ levelConfig }: { levelConfig: LevelConfig }) {
 
 
   useEffect(() => {
-    const completed = localStorage.getItem('tutorial_cacasoma_levels_v1_completed');
+    const completed = readLocal('tutorial_cacasoma_levels_v1_completed');
     if (completed !== 'true') {
       const timer = setTimeout(() => setShowTutorial(true), 500);
       return () => clearTimeout(timer);

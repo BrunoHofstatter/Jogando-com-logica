@@ -1,5 +1,6 @@
 import { range } from "./numberUtils";
 import { DualBoxConfig } from "./gameConfig";
+import { readLocal, removeLocal, writeLocal } from "../../Shared/Storage/localStore";
 
 export interface StarCriteria {
     maxTime: number; // Seconds
@@ -331,14 +332,14 @@ export const getLevelById = (id: number): LevelConfig | undefined => {
 export const STORAGE_KEY_PREFIX = "stop_level_stars_";
 
 export const getLevelStars = (levelId: number): number => {
-    const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}${levelId}`);
+    const saved = readLocal(`${STORAGE_KEY_PREFIX}${levelId}`);
     return saved ? parseInt(saved, 10) : 0;
 };
 
 export const saveLevelStars = (levelId: number, stars: number) => {
     const current = getLevelStars(levelId);
     if (stars > current) {
-        localStorage.setItem(`${STORAGE_KEY_PREFIX}${levelId}`, stars.toString());
+        writeLocal(`${STORAGE_KEY_PREFIX}${levelId}`, stars.toString());
     }
 };
 
@@ -357,6 +358,6 @@ export const getCurrentLevelId = (): number => {
 
 export const resetAllProgress = () => {
     levels.forEach(level => {
-        localStorage.removeItem(`${STORAGE_KEY_PREFIX}${level.id}`);
+        removeLocal(`${STORAGE_KEY_PREFIX}${level.id}`);
     });
 };
